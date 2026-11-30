@@ -1,0 +1,62 @@
+{
+ "branch": "feat/obs-ci-runs-handoff",
+ "contract_id": "obs-ci-runs",
+ "contract_sha256": "ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f",
+ "derived_from": {
+  "approved_at": "2026-11-29",
+  "approved_by": "approved: f4f46c3a (BOARD-PLAN-SYNC, full f4f46c3ac91291fe1e197f1cc7c11ddd032dd8405a5394aa7bd4833ccd1c141d, RED 727d8a34), 1412cb51 (LEDGER-WATCH, full 1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777, RED 07dd9004), ed0fa7b5 (OBS-CI-RUNS-HANDOFF, full ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f, RED 8e053de1), 2026-11-29",
+  "contract": ".rizzstack/contracts/ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f.json"
+ },
+ "id": "obs-ci-runs-handoff",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-11-29",
+  "approved_by": "approved: f4f46c3a (BOARD-PLAN-SYNC, full f4f46c3ac91291fe1e197f1cc7c11ddd032dd8405a5394aa7bd4833ccd1c141d, RED 727d8a34), 1412cb51 (LEDGER-WATCH, full 1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777, RED 07dd9004), ed0fa7b5 (OBS-CI-RUNS-HANDOFF, full ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f, RED 8e053de1), 2026-11-29",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "observability/ci_runs.py",
+   "observability/cli_ci_runs.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   ".rizzstack/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "**/conftest.py",
+   "pyproject.toml",
+   "observability/schemas/**",
+   "observability/handoff/**",
+   "observability/tests/test_ci_runs.py",
+   "observability/tests/fixtures/**"
+  ],
+  "read_only": [
+   "observability/schemas/**",
+   "observability/examples/ci-run.json",
+   "observability/handoff/**",
+   "observability/tests/test_schemas.py",
+   "observability/tests/test_metrics_records.py",
+   "observability/tests/test_envelope.py",
+   "observability/validate.py",
+   ".github/**"
+  ],
+  "test_files": [
+   "observability/tests/test_ci_runs.py",
+   "observability/tests/fixtures/ci_runs/README.md",
+   "observability/tests/fixtures/ci_runs/attempt_1.json",
+   "observability/tests/fixtures/ci_runs/jobs_failed_only.json",
+   "observability/tests/fixtures/ci_runs/jobs_merge_group.json",
+   "observability/tests/fixtures/ci_runs/jobs_missing_timestamps.json",
+   "observability/tests/fixtures/ci_runs/jobs_pull_request.json",
+   "observability/tests/fixtures/ci_runs/run_failed_only.json",
+   "observability/tests/fixtures/ci_runs/run_merge_group.json",
+   "observability/tests/fixtures/ci_runs/run_missing_timestamps.json",
+   "observability/tests/fixtures/ci_runs/run_pull_request.json"
+  ]
+ },
+ "slice": "OBS-CI-RUNS-HANDOFF",
+ "source_rev": "8e053de14173cca6aa028c2e51e16a6f64494826",
+ "verify_sha": "8e053de14173cca6aa028c2e51e16a6f64494826"
+}
