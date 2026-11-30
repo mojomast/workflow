@@ -1,0 +1,48 @@
+{
+ "branch": "feat/ledger-watch",
+ "contract_id": "ledger-watch",
+ "contract_sha256": "1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777",
+ "derived_from": {
+  "approved_at": "2026-11-29",
+  "approved_by": "approved: f4f46c3a (BOARD-PLAN-SYNC, full f4f46c3ac91291fe1e197f1cc7c11ddd032dd8405a5394aa7bd4833ccd1c141d, RED 727d8a34), 1412cb51 (LEDGER-WATCH, full 1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777, RED 07dd9004), ed0fa7b5 (OBS-CI-RUNS-HANDOFF, full ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f, RED 8e053de1), 2026-11-29",
+  "contract": ".rizzstack/contracts/1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777.json"
+ },
+ "id": "ledger-watch",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-11-29",
+  "approved_by": "approved: f4f46c3a (BOARD-PLAN-SYNC, full f4f46c3ac91291fe1e197f1cc7c11ddd032dd8405a5394aa7bd4833ccd1c141d, RED 727d8a34), 1412cb51 (LEDGER-WATCH, full 1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777, RED 07dd9004), ed0fa7b5 (OBS-CI-RUNS-HANDOFF, full ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f, RED 8e053de1), 2026-11-29",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "contrib/rizzstack-observability/rails_ledger.py",
+   "contrib/rizzstack-observability/collector.py",
+   "observability/schemas/snapshot.schema.json"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "**/conftest.py",
+   "pyproject.toml"
+  ],
+  "read_only": [
+   "observability/validate.py",
+   "observability/envelope.py",
+   "observability/schemas/common.schema.json",
+   "observability/tests/**",
+   "tests/test_obs_snapshot.py",
+   "tests/test_observability_snapshot.py",
+   "tests/test_obs_bottlenecks.py",
+   ".github/**"
+  ],
+  "test_files": [
+   "tests/test_rails_ledger_watch.py"
+  ]
+ },
+ "slice": "LEDGER-WATCH",
+ "source_rev": "07dd9004f16c2643e35fc06ea25af9edd4db1c37",
+ "verify_sha": "07dd9004f16c2643e35fc06ea25af9edd4db1c37"
+}
