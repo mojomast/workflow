@@ -1,0 +1,63 @@
+{
+ "branch": "feat/obs-ci-runs-handoff",
+ "contract_id": "obs-ci-runs",
+ "contract_sha256": "feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19",
+ "derived_from": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
+  "contract": ".rizzstack/contracts/feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19.json"
+ },
+ "id": "obs-ci-runs-handoff",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "observability/ci_runs.py",
+   "observability/cli_ci_runs.py",
+   "tests/test_docs_parity.py"
+  ],
+  "prohibited": [
+   ".github/**",
+   ".rizzstack/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "**/conftest.py",
+   "pyproject.toml",
+   "observability/schemas/**",
+   "observability/handoff/**",
+   "observability/tests/test_ci_runs.py",
+   "observability/tests/fixtures/**"
+  ],
+  "read_only": [
+   "observability/schemas/**",
+   "observability/examples/ci-run.json",
+   "observability/handoff/**",
+   "observability/tests/test_schemas.py",
+   "observability/tests/test_metrics_records.py",
+   "observability/tests/test_envelope.py",
+   "observability/validate.py",
+   ".github/**"
+  ],
+  "test_files": [
+   "observability/tests/test_ci_runs.py",
+   "observability/tests/fixtures/ci_runs/README.md",
+   "observability/tests/fixtures/ci_runs/attempt_1.json",
+   "observability/tests/fixtures/ci_runs/jobs_failed_only.json",
+   "observability/tests/fixtures/ci_runs/jobs_merge_group.json",
+   "observability/tests/fixtures/ci_runs/jobs_missing_timestamps.json",
+   "observability/tests/fixtures/ci_runs/jobs_pull_request.json",
+   "observability/tests/fixtures/ci_runs/run_failed_only.json",
+   "observability/tests/fixtures/ci_runs/run_merge_group.json",
+   "observability/tests/fixtures/ci_runs/run_missing_timestamps.json",
+   "observability/tests/fixtures/ci_runs/run_pull_request.json"
+  ]
+ },
+ "slice": "OBS-CI-RUNS-HANDOFF",
+ "source_rev": "8e053de14173cca6aa028c2e51e16a6f64494826",
+ "verify_sha": "8e053de14173cca6aa028c2e51e16a6f64494826"
+}
