@@ -298,6 +298,52 @@ class TestBuilderFacts:
         assert source["last_import_seq"] is None
         assert source["lag_seconds"] is None
 
+    def test_an_unimported_source_is_the_least_recent_beside_an_imported_one(
+        self, tmp_path: Path
+    ) -> None:
+        ledger = write_ledger(
+            tmp_path / "mixed.sqlite3",
+            origins=[
+                ("bundlebees", 1),
+                ("bundlebees", 2),
+                ("bundlebees", 3),
+                ("hyvv", 1),
+                ("hyvv", 2),
+                ("hyvv", 3),
+                ("hyvv", 4),
+                ("hyvv", 5),
+            ],
+            receipts=[("bundlebees", 3, iso(ONE_HOUR))],
+            cursors=[("bundlebees", 4, "live"), ("hyvv", 6, "live")],
+        )
+        section = build_section(ledger, now=FIXED_NOW)
+        sources = {row["source"]: row for row in section["sources"]}
+        assert set(sources) == {"bundlebees", "hyvv"}
+        # bundlebees has a receipt; hyvv was never imported and owns no receipt.
+        assert sources["bundlebees"]["last_import_at"] == iso(ONE_HOUR)
+        assert sources["bundlebees"]["last_import_seq"] == 3
+        assert sources["bundlebees"]["lag_seconds"] == ONE_HOUR
+        assert sources["hyvv"]["last_import_at"] is None
+        assert sources["hyvv"]["last_import_seq"] is None
+        assert sources["hyvv"]["lag_seconds"] is None
+        # No receipt is less recent than any receipt, so the summary describes
+        # hyvv and the imported source must not win: its import facts are null,
+        # never zero, and its cursor and head are the ones in the summary.
+        assert (
+            section["cursor"],
+            section["head_seq"],
+            section["lag_seconds"],
+        ) == (
+            sources["hyvv"]["cursor"],
+            sources["hyvv"]["head_seq"],
+            sources["hyvv"]["lag_seconds"],
+        )
+        assert section["cursor"] == 6
+        assert section["head_seq"] == 5
+        assert section["lag_seconds"] is None
+        assert section["cursor"] != sources["bundlebees"]["cursor"]
+        assert section["head_seq"] != sources["bundlebees"]["head_seq"]
+
     def test_the_newest_receipt_per_source_is_the_last_successful_import(
         self, tmp_path: Path
     ) -> None:
