@@ -1,0 +1,49 @@
+{
+ "branch": "feat/ledger-watch",
+ "contract_id": "ledger-watch",
+ "contract_sha256": "2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8",
+ "derived_from": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
+  "contract": ".rizzstack/contracts/2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8.json"
+ },
+ "id": "ledger-watch",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "contrib/rizzstack-observability/rails_ledger.py",
+   "contrib/rizzstack-observability/collector.py",
+   "observability/schemas/snapshot.schema.json",
+   "tests/test_docs_parity.py"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   "CHANGELOG.md",
+   "conftest.py",
+   "**/conftest.py",
+   "pyproject.toml"
+  ],
+  "read_only": [
+   "observability/validate.py",
+   "observability/envelope.py",
+   "observability/schemas/common.schema.json",
+   "observability/tests/**",
+   "tests/test_obs_snapshot.py",
+   "tests/test_observability_snapshot.py",
+   "tests/test_obs_bottlenecks.py",
+   ".github/**"
+  ],
+  "test_files": [
+   "tests/test_rails_ledger_watch.py"
+  ]
+ },
+ "slice": "LEDGER-WATCH",
+ "source_rev": "07dd9004f16c2643e35fc06ea25af9edd4db1c37",
+ "verify_sha": "07dd9004f16c2643e35fc06ea25af9edd4db1c37"
+}

@@ -62,6 +62,16 @@ EXCLUDED_PRS: dict[int, str] = {
         "(gate metadata only, no product or changelog surface); it carries its own "
         "exclusion so merging it leaves main green"
     ),
+    199: (
+        "lease landing: adds the approved OBS-CI-RUNS-HANDOFF contract feb24180 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
+    198: (
+        "lease landing: adds the approved LEDGER-WATCH contract 1412cb51 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
     197: (
         "docs-only: points the coordinator playbook and the lease-tamper gate doc at "
         "rizzstack's GitHub App identity guide (target coordinator/reviewer bots; gate by login "
