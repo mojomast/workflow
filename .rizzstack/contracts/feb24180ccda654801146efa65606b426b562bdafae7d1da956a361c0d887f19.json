@@ -216,9 +216,9 @@
   "summary": "The ci.run/v1 contract and example are merged but nothing builds rows from them. This slice adds the pure builder and the stdin CLI that turn `gh run view --json` and `gh run view --json jobs` output into one validated ci.run/v1 row per job, so queue time, duration, flake rate and merge-queue wait can be measured without a collector, a store or a dashboard. It reads mock payloads only: no network, no gh call, and no field beyond the allowed names (slug, workflow, job, sha, timestamps, conclusion, event, attempt, shard, flake, mq wait, PR number) leaves the builder."
  },
  "review": {
-  "approved_at": "2026-11-29",
-  "approved_by": "approved: f4f46c3a (BOARD-PLAN-SYNC, full f4f46c3ac91291fe1e197f1cc7c11ddd032dd8405a5394aa7bd4833ccd1c141d, RED 727d8a34), 1412cb51 (LEDGER-WATCH, full 1412cb5156237b1b7292c1e61bdc16d9aeec785ed9fa619d9216954688bba777, RED 07dd9004), ed0fa7b5 (OBS-CI-RUNS-HANDOFF, full ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f, RED 8e053de1), 2026-11-29",
-  "contract_sha256": "ed0fa7b5ea081982025c96ef2581853f56217389abdaf2c69cbee8210f026f9f",
+  "approved_at": "2026-11-30",
+  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
+  "contract_sha256": "feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19",
   "status": "approved"
  },
  "risk": {
@@ -233,7 +233,8 @@
  "scope": {
   "assigned_files": [
    "observability/ci_runs.py",
-   "observability/cli_ci_runs.py"
+   "observability/cli_ci_runs.py",
+   "tests/test_docs_parity.py"
   ],
   "prohibited": [
    ".github/**",
