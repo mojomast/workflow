@@ -57,8 +57,18 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    200: (
+        "lease landing: adds the approved G1 r5 gate-authority-vendor contract 4c361fda and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
     199: (
-        "lease landing: adds the approved OBS-CI-RUNS-HANDOFF contract ed0fa7b5 and its lease "
+        "lease landing: adds the approved OBS-CI-RUNS-HANDOFF contract feb24180 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
+    198: (
+        "lease landing: adds the approved LEDGER-WATCH contract 1412cb51 and its lease "
         "(gate metadata only, no product or changelog surface); it carries its own "
         "exclusion so merging it leaves main green"
     ),
