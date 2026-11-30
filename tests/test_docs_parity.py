@@ -57,6 +57,11 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    198: (
+        "lease landing: adds the approved LEDGER-WATCH contract 1412cb51 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
     197: (
         "docs-only: points the coordinator playbook and the lease-tamper gate doc at "
         "rizzstack's GitHub App identity guide (target coordinator/reviewer bots; gate by login "
