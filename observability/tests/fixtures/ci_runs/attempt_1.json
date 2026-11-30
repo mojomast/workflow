@@ -1,0 +1,33 @@
+{
+  "attempt": 1,
+  "headSha": "0123456789abcdef0123456789abcdef01234567",
+  "jobs": [
+    {
+      "completedAt": "2026-11-24T19:57:00Z",
+      "conclusion": "success",
+      "createdAt": "2026-11-24T19:55:05Z",
+      "databaseId": 7000000011,
+      "name": "test (1/8)",
+      "startedAt": "2026-11-24T19:55:20Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-11-24T19:57:40Z",
+      "conclusion": "failure",
+      "createdAt": "2026-11-24T19:55:07Z",
+      "databaseId": 7000000012,
+      "name": "test (3/8)",
+      "startedAt": "2026-11-24T19:55:25Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-11-24T19:55:50Z",
+      "conclusion": "success",
+      "createdAt": "2026-11-24T19:55:04Z",
+      "databaseId": 7000000013,
+      "name": "lint",
+      "startedAt": "2026-11-24T19:55:15Z",
+      "status": "completed"
+    }
+  ]
+}

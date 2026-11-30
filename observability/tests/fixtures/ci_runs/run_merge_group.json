@@ -1,0 +1,13 @@
+{
+  "attempt": 1,
+  "conclusion": "success",
+  "createdAt": "2026-11-24T21:10:00Z",
+  "databaseId": 9000000002,
+  "event": "merge_group",
+  "headBranch": "gh-readonly-queue/main/scrubbed",
+  "headSha": "89abcdef0123456789abcdef0123456789abcdef",
+  "name": "CI",
+  "startedAt": "2026-11-24T21:11:30Z",
+  "status": "completed",
+  "workflowName": "CI"
+}

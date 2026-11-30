@@ -1,0 +1,43 @@
+{
+  "actor": {
+    "login": "scrubbed",
+    "node_id": "scrubbed"
+  },
+  "attempt": 2,
+  "conclusion": "success",
+  "createdAt": "2026-11-24T20:00:00Z",
+  "databaseId": 9000000001,
+  "displayTitle": "scrubbed",
+  "event": "pull_request",
+  "headBranch": "bees/scrubbed",
+  "headCommit": {
+    "author": {
+      "email": "scrubbed",
+      "name": "scrubbed"
+    },
+    "id": "0123456789abcdef0123456789abcdef01234567",
+    "message": "scrubbed"
+  },
+  "headSha": "0123456789abcdef0123456789abcdef01234567",
+  "jobsUrl": "scrubbed",
+  "logsUrl": "scrubbed",
+  "name": "CI",
+  "prNumber": 42,
+  "pullRequests": [
+    {
+      "baseRefName": "main",
+      "headRefName": "bees/scrubbed",
+      "number": 42
+    }
+  ],
+  "repository": {
+    "fullName": "mojomast/example",
+    "node_id": "scrubbed"
+  },
+  "startedAt": "2026-11-24T20:00:12Z",
+  "status": "completed",
+  "updatedAt": "2026-11-24T20:04:30Z",
+  "url": "scrubbed",
+  "workflowDatabaseId": 8000000001,
+  "workflowName": "CI"
+}

@@ -1,0 +1,24 @@
+{
+  "jobs": [
+    {
+      "conclusion": "success",
+      "createdAt": "2026-11-24T23:00:03Z",
+      "databaseId": 7000000041,
+      "name": "test (1/8)",
+      "status": "queued"
+    },
+    {
+      "conclusion": null,
+      "createdAt": "2026-11-24T23:00:04Z",
+      "databaseId": 7000000042,
+      "name": "test (2/8)",
+      "startedAt": "2026-11-24T23:00:30Z",
+      "status": "in_progress"
+    },
+    {
+      "databaseId": 7000000043,
+      "name": "lint",
+      "status": "queued"
+    }
+  ]
+}

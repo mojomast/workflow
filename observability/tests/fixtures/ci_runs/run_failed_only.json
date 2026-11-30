@@ -1,0 +1,14 @@
+{
+  "attempt": 1,
+  "conclusion": "failure",
+  "createdAt": "2026-11-24T22:00:00Z",
+  "databaseId": 9000000003,
+  "event": "pull_request",
+  "headBranch": "bees/scrubbed",
+  "headSha": "fedcba9876543210fedcba9876543210fedcba98",
+  "name": "CI",
+  "prNumber": 43,
+  "startedAt": "2026-11-24T22:00:10Z",
+  "status": "completed",
+  "workflowName": "CI"
+}

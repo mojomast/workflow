@@ -1,0 +1,61 @@
+{
+  "jobs": [
+    {
+      "completedAt": "2026-11-24T20:02:50Z",
+      "conclusion": "success",
+      "createdAt": "2026-11-24T20:00:05Z",
+      "databaseId": 7000000001,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "name": "test (1/8)",
+      "runnerName": "scrubbed",
+      "startedAt": "2026-11-24T20:00:20Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "scrubbed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-11-24T20:03:25Z",
+      "conclusion": "success",
+      "createdAt": "2026-11-24T20:00:07Z",
+      "databaseId": 7000000002,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "name": "test (3/8)",
+      "runnerName": "scrubbed",
+      "startedAt": "2026-11-24T20:01:10Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "scrubbed"
+        }
+      ]
+    },
+    {
+      "completedAt": "2026-11-24T20:00:55Z",
+      "conclusion": "success",
+      "createdAt": "2026-11-24T20:00:04Z",
+      "databaseId": 7000000003,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "name": "lint",
+      "runnerName": "scrubbed",
+      "startedAt": "2026-11-24T20:00:10Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "scrubbed"
+        }
+      ]
+    }
+  ]
+}

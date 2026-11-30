@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "completedAt": "2026-11-24T22:02:50Z",
+      "conclusion": "failure",
+      "createdAt": "2026-11-24T22:00:05Z",
+      "databaseId": 7000000031,
+      "name": "test (3/8)",
+      "startedAt": "2026-11-24T22:00:20Z",
+      "status": "completed"
+    }
+  ]
+}
