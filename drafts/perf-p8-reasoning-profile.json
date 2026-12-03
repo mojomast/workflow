@@ -174,8 +174,7 @@
     ],
     "read_only": [
       ".github/workflows/ci.yml",
-      "profiles/repos.json",
-      "docs/profiles.md"
+      "profiles/repos.json"
     ],
     "test_files": [
       "tests/test_profile_readiness.py"
