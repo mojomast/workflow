@@ -335,6 +335,63 @@ def _review_role(
     return level, []
 
 
+def _main_loop_level(
+    roles: dict[str, Any], global_level: str
+) -> tuple[str | None, list[dict[str, Any]]]:
+    level, refusal = _resolve_role(
+        "main_loop", roles.get("main_loop", "global"), global_level, thinking_enabled=True
+    )
+    if refusal is not None:
+        return None, [refusal]
+    assert level is not None
+    refusals: list[dict[str, Any]] = []
+    if level != global_level:
+        refusals.append(
+            _refusal(
+                "main_loop_not_global",
+                "the main loop must resolve to effort.global, not to another level",
+                field="roles.main_loop",
+            )
+        )
+    if level == "ultra":
+        refusals.append(_ultra_refusal("roles.main_loop"))
+    return level, refusals
+
+
+def _enabled_levels(
+    roles: dict[str, Any], global_level: str
+) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
+    """Resolve every role when thinking is enabled."""
+
+    refusals: list[dict[str, Any]] = []
+    main_level, main_refusals = _main_loop_level(roles, global_level)
+    refusals.extend(main_refusals)
+    if main_level is None:
+        return None, refusals
+
+    levels: dict[str, str] = {"main_loop": main_level}
+    main_index = LEVELS.index(main_level)
+    for role in ONE_LEVEL_ROLES:
+        level, role_refusals = _one_level_role(
+            role, roles, global_level, main_index, True
+        )
+        refusals.extend(role_refusals)
+        if level is not None:
+            levels[role] = level
+
+    level, role_refusals = _auxiliary_role(roles, global_level, main_index, True)
+    refusals.extend(role_refusals)
+    if level is not None:
+        levels["auxiliary_security"] = level
+
+    review_level, review_refusals = _review_role(roles, global_level, True)
+    refusals.extend(review_refusals)
+    if review_level is not None:
+        levels["background_review"] = review_level
+
+    return levels, refusals
+
+
 def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
     global_level, thinking_enabled, refusals = _global_context(config)
     if global_level is None:
@@ -346,51 +403,10 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
 
     if thinking_enabled is None:
         return None, refusals
-
     if not thinking_enabled:
         return {role: DISABLED for role in ROLE_ORDER}, refusals
-
-    main_level, refusal = _resolve_role(
-        "main_loop", roles.get("main_loop", "global"), global_level,
-        thinking_enabled=thinking_enabled,
-    )
-    if refusal is not None:
-        return None, refusals + [refusal]
-    assert main_level is not None
-    if main_level != global_level:
-        refusals.append(
-            _refusal(
-                "main_loop_not_global",
-                "the main loop must resolve to effort.global, not to another level",
-                field="roles.main_loop",
-            )
-        )
-    levels: dict[str, str] = {"main_loop": main_level}
-    if main_level == "ultra":
-        refusals.append(_ultra_refusal("roles.main_loop"))
-
-    main_index = LEVELS.index(main_level)
-    for role in ONE_LEVEL_ROLES:
-        level, role_refusals = _one_level_role(
-            role, roles, global_level, main_index, thinking_enabled
-        )
-        refusals.extend(role_refusals)
-        if level is not None:
-            levels[role] = level
-
-    level, role_refusals = _auxiliary_role(
-        roles, global_level, main_index, thinking_enabled
-    )
-    refusals.extend(role_refusals)
-    if level is not None:
-        levels["auxiliary_security"] = level
-
-    review_level, review_refusals = _review_role(roles, global_level, thinking_enabled)
-    refusals.extend(review_refusals)
-    if review_level is not None:
-        levels["background_review"] = review_level
-
-    return levels, refusals
+    levels, level_refusals = _enabled_levels(roles, global_level)
+    return levels, refusals + level_refusals
 
 
 def _dedupe(refusals: list[dict[str, Any]]) -> list[dict[str, Any]]:
