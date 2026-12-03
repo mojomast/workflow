@@ -38,6 +38,11 @@ INHERIT = "inherit"
 ROLE_ORDER = ("main_loop", "approval", "compression", "auxiliary_security", "background_review")
 ONE_LEVEL_ROLES = ("approval", "compression")
 
+INHERITANCE_NOTE = (
+    "background_review inherits the main loop's level and cannot be raised; "
+    "a request built for it carries the parent's effort"
+)
+
 
 def _refusal(code: str, detail: str, *, field: str | None = None) -> dict[str, Any]:
     entry: dict[str, Any] = {"code": code, "detail": detail}
@@ -47,12 +52,17 @@ def _refusal(code: str, detail: str, *, field: str | None = None) -> dict[str, A
 
 
 def _parse_offset(spec: str) -> int | None:
+    """Parse ``+N`` with ASCII digits only; anything else is not an offset."""
+
     if not spec.startswith("+"):
         return None
     digits = spec[1:]
-    if not digits.isdigit():
+    if not digits.isascii() or not digits.isdigit():
         return None
-    return int(digits)
+    try:
+        return int(digits)
+    except ValueError:
+        return None
 
 
 def _resolve_spec(spec: str, global_level: str) -> tuple[str | None, str | None]:
@@ -119,11 +129,33 @@ def _resolve_review(spec: Any) -> tuple[str | None, dict[str, Any] | None]:
     return INHERIT, None
 
 
-def _global_context(config: dict[str, Any]) -> tuple[str | None, bool, list[dict[str, Any]]]:
+def _thinking_state(config: dict[str, Any]) -> tuple[bool | None, dict[str, Any] | None]:
+    """Return the configured thinking state; only an explicit boolean is accepted."""
+
+    thinking = config.get("thinking")
+    if not isinstance(thinking, dict):
+        return None, _refusal(
+            "thinking_not_supplied",
+            "thinking.enabled must be supplied as a boolean; only an explicit false disables reasoning",
+            field="thinking",
+        )
+    enabled = thinking.get("enabled")
+    if not isinstance(enabled, bool):
+        return None, _refusal(
+            "thinking_enabled_not_boolean",
+            "thinking.enabled must be a boolean; a string such as 'false' does not disable reasoning",
+            field="thinking.enabled",
+        )
+    return enabled, None
+
+
+def _global_context(
+    config: dict[str, Any],
+) -> tuple[str | None, bool | None, list[dict[str, Any]]]:
     effort = config.get("effort")
     global_level = effort.get("global") if isinstance(effort, dict) else None
     if not isinstance(global_level, str) or global_level not in LEVELS:
-        return None, False, [
+        return None, None, [
             _refusal(
                 "global_effort_not_supplied",
                 "effort.global must name the deployment's global effort level",
@@ -131,10 +163,10 @@ def _global_context(config: dict[str, Any]) -> tuple[str | None, bool, list[dict
             )
         ]
 
-    thinking = config.get("thinking")
-    thinking_enabled = bool(thinking.get("enabled")) if isinstance(thinking, dict) else False
-
+    thinking_enabled, thinking_refusal = _thinking_state(config)
     refusals: list[dict[str, Any]] = []
+    if thinking_refusal is not None:
+        refusals.append(thinking_refusal)
     if global_level == "ultra":
         refusals.append(_ultra_refusal("effort.global"))
     if global_level == "none" and thinking_enabled:
@@ -156,6 +188,79 @@ def _drop_refusal(field: str) -> dict[str, Any]:
         "reasoning can only be dropped by disabling thinking, never by an effort level",
         field=field,
     )
+
+
+def _roles_mapping(config: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Read ``roles`` as a mapping of known role names only."""
+
+    supplied = config.get("roles")
+    if supplied is None:
+        return {}, []
+    if not isinstance(supplied, dict):
+        return {}, [
+            _refusal(
+                "roles_not_an_object",
+                "roles must be an object mapping role names to effort specs",
+                field="roles",
+            )
+        ]
+    refusals: list[dict[str, Any]] = []
+    for name in supplied:
+        if name not in ROLE_ORDER:
+            refusals.append(
+                _refusal(
+                    "role_not_resolved",
+                    f"roles names an unknown role {name!r}",
+                    field=f"roles.{name}",
+                )
+            )
+    return supplied, refusals
+
+
+def _validate_supplied_roles(
+    roles: dict[str, Any], global_level: str
+) -> list[dict[str, Any]]:
+    """Structural validation that holds whether or not thinking is enabled."""
+
+    refusals: list[dict[str, Any]] = []
+    for role in ROLE_ORDER:
+        if role not in roles:
+            continue
+        spec = roles[role]
+        if role == "background_review":
+            _, refusal = _resolve_review(spec)
+            if refusal is not None:
+                refusals.append(refusal)
+            continue
+        if not isinstance(spec, str):
+            refusals.append(
+                _refusal(
+                    "role_not_resolved",
+                    f"role {role} must be a level, '+N' offset or 'global'",
+                    field=f"roles.{role}",
+                )
+            )
+            continue
+        level, reason = _resolve_spec(spec, global_level)
+        if reason == "unknown":
+            refusals.append(
+                _refusal(
+                    "role_not_resolved",
+                    f"role {role} has unknown effort spec {spec!r}",
+                    field=f"roles.{role}",
+                )
+            )
+        elif reason == "range":
+            refusals.append(
+                _refusal(
+                    "role_not_one_level_above",
+                    f"role {role} offset {spec} leaves the effort range",
+                    field=f"roles.{role}",
+                )
+            )
+        elif level == "ultra":
+            refusals.append(_ultra_refusal(f"roles.{role}"))
+    return refusals
 
 
 def _one_level_role(
@@ -235,11 +340,15 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
     if global_level is None:
         return None, refusals
 
+    roles, role_refusals = _roles_mapping(config)
+    refusals.extend(role_refusals)
+    refusals.extend(_validate_supplied_roles(roles, global_level))
+
+    if thinking_enabled is None:
+        return None, refusals
+
     if not thinking_enabled:
         return {role: DISABLED for role in ROLE_ORDER}, refusals
-
-    roles = config.get("roles")
-    roles = roles if isinstance(roles, dict) else {}
 
     main_level, refusal = _resolve_role(
         "main_loop", roles.get("main_loop", "global"), global_level,
@@ -248,6 +357,14 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
     if refusal is not None:
         return None, refusals + [refusal]
     assert main_level is not None
+    if main_level != global_level:
+        refusals.append(
+            _refusal(
+                "main_loop_not_global",
+                "the main loop must resolve to effort.global, not to another level",
+                field="roles.main_loop",
+            )
+        )
     levels: dict[str, str] = {"main_loop": main_level}
     if main_level == "ultra":
         refusals.append(_ultra_refusal("roles.main_loop"))
@@ -274,6 +391,43 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
         levels["background_review"] = review_level
 
     return levels, refusals
+
+
+def _dedupe(refusals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen: set[tuple[Any, ...]] = set()
+    unique: list[dict[str, Any]] = []
+    for entry in refusals:
+        key = (entry.get("code"), entry.get("field"), entry.get("detail"))
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(entry)
+    return unique
+
+
+def _ultra_policy_refusals(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """The documented ``ultra_allowed`` field may only ever be false."""
+
+    if "ultra_allowed" not in config:
+        return []
+    allowed = config.get("ultra_allowed")
+    if isinstance(allowed, bool) and allowed is False:
+        return []
+    if isinstance(allowed, bool):
+        return [
+            _refusal(
+                "ultra_allowed_not_permitted",
+                "ultra_allowed must be false: ultra is never permitted on this wire",
+                field="ultra_allowed",
+            )
+        ]
+    return [
+        _refusal(
+            "ultra_allowed_not_boolean",
+            "ultra_allowed must be the boolean false, not a truthy substitute",
+            field="ultra_allowed",
+        )
+    ]
 
 
 def check(config: Any) -> dict[str, Any]:
@@ -313,21 +467,43 @@ def check(config: Any) -> dict[str, Any]:
             )
         )
 
+    refusals.extend(_ultra_policy_refusals(config))
+
     levels, level_refusals = _resolve_levels(config)
     refusals.extend(level_refusals)
+    refusals = _dedupe(refusals)
     ok = not refusals
-    return {
+    report: dict[str, Any] = {
         "status": "ok" if ok else "refused",
         "ok": ok,
         "levels": levels or {},
         "refusals": refusals,
     }
+    notes = [INHERITANCE_NOTE] if (levels or {}).get("background_review") == INHERIT else []
+    if notes:
+        report["notes"] = notes
+    return report
 
 
 def check_path(path: str | Path) -> dict[str, Any]:
     """Check the profile at ``path``; an absent file is a clean skip."""
 
     config_path = Path(path)
+    if config_path.is_symlink() and not config_path.exists():
+        return {
+            "status": "refused",
+            "ok": False,
+            "levels": {},
+            "refusals": [
+                _refusal(
+                    "config_unreadable",
+                    "configuration path is a symlink that resolves to nothing",
+                    field="config",
+                )
+            ],
+            "path": str(config_path),
+        }
+
     if not config_path.exists():
         return {
             "status": "skipped",
@@ -366,18 +542,26 @@ def wire_request(
 ) -> dict[str, Any]:
     """Build the request payload for ``role`` from the deployment config."""
 
+    if role not in ROLE_ORDER:
+        raise ValueError(
+            f"unknown request role {role!r}; expected one of {', '.join(ROLE_ORDER)}"
+        )
+
     report = check(config)
     if not report["ok"]:
         codes = ", ".join(entry["code"] for entry in report["refusals"])
         raise ValueError(f"reasoning profile is not ready: {codes}")
 
-    level = report["levels"].get(role, DISABLED)
+    levels = report["levels"]
+    level = levels.get(role, DISABLED)
+    if level == INHERIT:
+        level = levels.get("main_loop", DISABLED)
     wire: dict[str, Any] = {
         "model": config.get("model"),
         "provider": config.get("provider"),
         "messages": messages,
     }
-    if level != DISABLED and level != INHERIT:
+    if level != DISABLED:
         wire["reasoning"] = {"effort": level}
     return wire
 
