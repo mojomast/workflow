@@ -57,6 +57,13 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    202: (
+        "lease landing: registers the approved perf-p8-reasoning-profile r3 contract "
+        "d50f39eb and moves the lease to it, plus this registry exclusion (one new "
+        "`.rizzstack/contracts/**` path, the `.rizzstack/leases/**` lease and this file only). "
+        "Metadata only, no product or changelog surface, and it carries its own exclusion "
+        "so merging it leaves main green"
+    ),
     201: (
         "lease landing: registers the approved perf-p8-reasoning-profile contract "
         "9d662381 and its lease, plus this registry exclusion (two `.rizzstack/**` paths "
