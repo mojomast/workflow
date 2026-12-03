@@ -50,13 +50,16 @@ the sum of the rounds it loaded; token totals are summed per direction and the
 summary cache share is total cached input over total input.
 
 A negative client overhead is refused rather than clamped: the two clocks
-disagree, so the round is unusable. The identity tolerates only the residue of
-binary floating point (a fraction of a nanosecond), so an exact zero-execution
-round such as span `0.3` with queue `0.1` and init `0.2` is still a valid round.
+disagree, so the round is unusable, and the comparison is exact, however small
+the gap. The gateway-execution identity tolerates only the rounding residue of
+the floating-point subtraction (a few units in the last place), so an exact
+zero-execution round such as span `0.3` with queue `0.1` and init `0.2` is
+still a valid round.
 A cache share above one is refused for the
 same reason. An unknown schema, a non-integer round, and a non-finite or absurd
 number (NaN, Infinity, `1e400`, a 400-digit integer) are also refused, and a
-line that is not valid UTF-8 is refused by line number.
+line that is not valid UTF-8, or whose JSON literal is outside the interpreter's
+limits, is refused by line number.
 
 ## Why a missing measurement is an error
 

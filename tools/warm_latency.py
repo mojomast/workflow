@@ -17,10 +17,11 @@ SCHEMA = "rizzstack.warm-latency/1"
 #: than a slow warm round.  (1e12 seconds is roughly 31,000 years.)
 MAX_ABS = 1e12
 
-#: Relative tolerance for the timing identities.  Binary floating point cannot
-#: represent a plain sum like 0.3 - 0.1 - 0.2 exactly, so a residue far below a
-#: nanosecond is not a contradiction; a real one is orders of magnitude larger.
-TOLERANCE = 1e-9
+#: Rounding residue allowance for the gateway-execution identity, in units in
+#: the last place of the operands.  Binary floating point cannot represent
+#: 0.1 + 0.2 exactly, so a residual of a few ulps is not a contradiction while
+#: anything larger is.
+ROUNDING = 8 * sys.float_info.epsilon
 
 TOTAL_KEYS = (
     "client_wall_s",
@@ -50,8 +51,9 @@ def _number(value: Any, field: str) -> float:
         raise RecordError(f"{field} must be a number, got {type(value).__name__}")
     if isinstance(value, int) and abs(value) > MAX_ABS:
         # Compare the integer exactly, before float() can raise OverflowError on
-        # a value far outside any real measurement.
-        raise RecordError(f"{field} is absurd: {str(value)[:32]}")
+        # a value far outside any real measurement.  Never format the value:
+        # str() on an oversized integer can hit the same interpreter limit.
+        raise RecordError(f"{field} is absurd: integer magnitude above {MAX_ABS:g}")
     number = float(value)
     if not math.isfinite(number):
         raise RecordError(f"{field} is not finite: {value!r}")
@@ -90,21 +92,24 @@ def _object(body: dict[str, Any], key: str, field: str) -> dict[str, Any]:
     return value
 
 
-def _epsilon(base: float) -> float:
-    return TOLERANCE * max(1.0, abs(base))
+def _epsilon(*values: float) -> float:
+    return ROUNDING * max(1.0, *(abs(value) for value in values))
 
 
 def _check_timings(wall: float, span: float, queue: float, init: float) -> None:
-    """Refuse contradictory timings while tolerating float residue.
+    """Refuse contradictory timings while tolerating float rounding residue.
 
-    Both identities are checked here, at parse time, so a refused round is
-    named by its JSONL line before it can be loaded or appended.
+    The overhead identity is compared exactly: a gateway span above the
+    client's own wall is always a contradiction, however close.  Only the
+    queue/init subtraction, which is genuinely arithmetic, gets an allowance of
+    a few ulps.  Both identities are checked at parse time, so a refused round
+    is named by its JSONL line before it can be loaded or appended.
     """
-    if span > wall + _epsilon(wall):
+    if span > wall:
         raise RecordError(
             "negative client overhead: client wall is less than the gateway span"
         )
-    if queue + init > span + _epsilon(span):
+    if queue + init > span + _epsilon(span, queue, init):
         raise RecordError(
             "negative gateway execution: queue plus init exceeds the gateway span"
         )
@@ -212,6 +217,31 @@ def summarize(records: Iterable[Any]) -> dict[str, Any]:
     return summary
 
 
+def _record_from_line(number: int, raw: bytes) -> dict[str, Any] | None:
+    """Decode and validate one physical JSONL line, naming it on refusal."""
+    try:
+        line = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise RecordError(f"line {number}: not valid UTF-8") from None
+    if not line.strip():
+        return None
+    try:
+        body = json.loads(line)
+    except json.JSONDecodeError as exc:
+        raise RecordError(f"line {number}: invalid JSON: {exc.msg}") from exc
+    except (ValueError, RecursionError) as exc:
+        # An integer literal over the interpreter's digit limit, or nesting
+        # deeper than the recursion limit, is a refused record with a line
+        # number rather than a traceback.
+        raise RecordError(f"line {number}: refused JSON: {type(exc).__name__}") from exc
+    try:
+        return parse_record(body)
+    except MissingMeasurement as exc:
+        raise MissingMeasurement(f"line {number}: {exc}") from exc
+    except RecordError as exc:
+        raise RecordError(f"line {number}: {exc}") from exc
+
+
 def load(path: Any) -> list[dict[str, Any]]:
     """Load non-blank JSONL records, naming the line of a malformed record."""
     records: list[dict[str, Any]] = []
@@ -221,23 +251,13 @@ def load(path: Any) -> list[dict[str, Any]]:
         raise RecordError(f"cannot read {path}: {exc}") from exc
 
     with handle:
-        for number, raw in enumerate(handle, start=1):
-            try:
-                line = raw.decode("utf-8")
-            except UnicodeDecodeError:
-                raise RecordError(f"line {number}: not valid UTF-8") from None
-            if not line.strip():
-                continue
-            try:
-                body = json.loads(line)
-            except json.JSONDecodeError as exc:
-                raise RecordError(f"line {number}: invalid JSON: {exc.msg}") from exc
-            try:
-                records.append(parse_record(body))
-            except MissingMeasurement as exc:
-                raise MissingMeasurement(f"line {number}: {exc}") from exc
-            except RecordError as exc:
-                raise RecordError(f"line {number}: {exc}") from exc
+        try:
+            for number, raw in enumerate(handle, start=1):
+                record = _record_from_line(number, raw)
+                if record is not None:
+                    records.append(record)
+        except OSError as exc:
+            raise RecordError(f"cannot read {path}: {exc}") from exc
     return records
 
 
