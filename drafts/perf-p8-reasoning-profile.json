@@ -1,0 +1,205 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "The routine main loop resolves to low effort and a request built for it carries reasoning effort low on the wire.",
+      "tests": [
+        "tests/test_profile_readiness.py::MainLoopEffortTest::test_low_puts_reasoning_effort_low_on_the_wire",
+        "tests/test_profile_readiness.py::MainLoopEffortTest::test_deployed_global_effort_is_low"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "Approval and compression resolve to exactly one level above the main loop, and asking for two levels above is refused (role_not_one_level_above) instead of being capped silently.",
+      "tests": [
+        "tests/test_profile_readiness.py::OneLevelAboveTest::test_approval_and_compression_are_one_level_above_the_main_loop",
+        "tests/test_profile_readiness.py::OneLevelAboveTest::test_two_levels_above_is_refused_not_capped"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "Auxiliary security keeps a margin above the main loop, and a configuration that puts it at the main loop's level is a contradiction (auxiliary_not_above_main).",
+      "tests": [
+        "tests/test_profile_readiness.py::OneLevelAboveTest::test_auxiliary_security_keeps_a_margin",
+        "tests/test_profile_readiness.py::OneLevelAboveTest::test_auxiliary_equal_to_the_main_loop_is_a_contradiction"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "statement": "A same-model background review inherits the parent and any key that tries to raise it is refused (background_review_cannot_be_raised); the inheritance limitation is stated by the check, not implied.",
+      "tests": [
+        "tests/test_profile_readiness.py::InheritanceTest::test_background_review_inherits_the_parent",
+        "tests/test_profile_readiness.py::InheritanceTest::test_background_review_cannot_be_raised_by_a_key"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "statement": "Reasoning is dropped only by disabling thinking: an effort level of none is refused (reasoning_drop_requires_thinking_disabled), while thinking disabled resolves every level to disabled and produces a request with no reasoning block.",
+      "tests": [
+        "tests/test_profile_readiness.py::DropReasoningTest::test_an_effort_level_cannot_drop_reasoning",
+        "tests/test_profile_readiness.py::DropReasoningTest::test_disabled_thinking_is_the_only_way_to_drop_reasoning"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "statement": "The model id and provider come from the deployment configuration and are passed through verbatim: a missing model is refused naming the field (model_not_supplied), never defaulted, and no model family literal appears in the checker.",
+      "tests": [
+        "tests/test_profile_readiness.py::ModelIdentityTest::test_a_missing_model_id_is_refused_naming_the_field",
+        "tests/test_profile_readiness.py::ModelIdentityTest::test_the_model_id_is_passed_through_verbatim",
+        "tests/test_profile_readiness.py::ModelIdentityTest::test_no_model_id_is_hardcoded_in_the_checker"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-007",
+      "statement": "Ultra is refused (ultra_not_permitted) rather than clamped, and no accepted configuration ever produces a request containing ultra.",
+      "tests": [
+        "tests/test_profile_readiness.py::UltraTest::test_ultra_is_never_sent_to_this_wire",
+        "tests/test_profile_readiness.py::UltraTest::test_an_ok_config_never_produces_an_ultra_request"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-008",
+      "statement": "The check reads one configured path and skips cleanly when it is absent (status skipped, exit 0), reports ok for a consistent configuration, never writes beside the configuration, and exits 2 on a contradiction.",
+      "tests": [
+        "tests/test_profile_readiness.py::PortablePathTest::test_an_absent_configuration_is_a_clean_skip",
+        "tests/test_profile_readiness.py::PortablePathTest::test_a_configured_path_is_read_and_reported",
+        "tests/test_profile_readiness.py::PortablePathTest::test_the_check_never_writes",
+        "tests/test_profile_readiness.py::PortablePathTest::test_cli_exit_codes"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-009",
+      "regression": true,
+      "statement": "The five shipped profile manifests still parse with components and their cannot_do list. (Passes at source_rev; a regression guard, not RED.)",
+      "tests": [
+        "tests/test_profile_readiness.py::ShippedProfilesTest::test_every_shipped_profile_still_parses"
+      ],
+      "verification": "test"
+    }
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "perf-p8-reasoning-profile",
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.profile_readiness.check",
+      "notes": "check(config) -> {ok, status, levels, refusals[{code, field, detail}]}; pure, never writes."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.profile_readiness.check_path",
+      "notes": "check_path(path) -> same report; an absent path is status skipped, never a pass by default."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.profile_readiness.wire_request",
+      "notes": "wire_request(config, messages, role='main_loop') -> request body; reasoning effort is the resolved level, absent when thinking is disabled, never ultra."
+    },
+    {
+      "change": "add",
+      "kind": "cli",
+      "name": "python3 tools/profile_readiness.py --config <path>",
+      "notes": "One JSON report line; exit 0 ok or skipped, 2 contradiction."
+    },
+    {
+      "change": "add",
+      "kind": "file",
+      "name": "docs/24-reasoning-profile.md",
+      "notes": "The coordinator reasoning profile, its levels, the inheritance limitation and the fact that applying it is an owner act."
+    }
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "the coordinator's reasoning calibration is a checked deployment fact with a named report per level",
+      "a contradictory configuration is refused with a code instead of being silently adjusted",
+      "an installation without the configuration skips cleanly and reports skipped, never ok"
+    ],
+    "summary": "PERF-P8: a portable reasoning/model profile plus a readiness check. The profile documents low effort for the routine main loop, approval and compression one level above, a margin for auxiliary security, and a same-model background review that inherits the parent and cannot be raised. Provider and model identifiers are supplied by the deployment. The check reads one configured path, reports every level, fails only on a contradiction and skips cleanly when the path is absent. Applying the profile stays an owner act."
+  },
+  "risk": {
+    "blast_radius": "the coordinator's reasoning calibration and any deployment that reads the new check",
+    "reasons": [
+      "a wrong calibration silently burns budget or degrades judgment",
+      "a check that passes on an absent configuration would report a calibration that does not exist"
+    ],
+    "tier": "low"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/profile_readiness.py",
+      "docs/24-reasoning-profile.md",
+      "docs/profiles.md"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml",
+      "profiles/repos.json",
+      "docs/profiles.md"
+    ],
+    "test_files": [
+      "tests/test_profile_readiness.py"
+    ]
+  },
+  "source_rev": "7c656cff724dc943d52e4194207e6260bb354027",
+  "targets": [
+    {
+      "base": "ca986640383ab524f668433518d048b782e6b374",
+      "red": "7c656cff724dc943d52e4194207e6260bb354027",
+      "red_branch": "red/perf-p8-reasoning-profile",
+      "repo": "mojomast/workflow"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "title": "PERF-P8: reasoning and model profile with a portable readiness check",
+  "verification": {
+    "commands": [
+      "python3 -m unittest discover -s tests -t .",
+      "python3 -m unittest tests.test_profile_readiness -v"
+    ],
+    "independent": true,
+    "integration": true
+  }
+}
