@@ -17,6 +17,11 @@ SCHEMA = "rizzstack.warm-latency/1"
 #: than a slow warm round.  (1e12 seconds is roughly 31,000 years.)
 MAX_ABS = 1e12
 
+#: Relative tolerance for the timing identities.  Binary floating point cannot
+#: represent a plain sum like 0.3 - 0.1 - 0.2 exactly, so a residue far below a
+#: nanosecond is not a contradiction; a real one is orders of magnitude larger.
+TOLERANCE = 1e-9
+
 TOTAL_KEYS = (
     "client_wall_s",
     "gateway_span_s",
@@ -43,6 +48,10 @@ def _is_number(value: Any) -> bool:
 def _number(value: Any, field: str) -> float:
     if not _is_number(value):
         raise RecordError(f"{field} must be a number, got {type(value).__name__}")
+    if isinstance(value, int) and abs(value) > MAX_ABS:
+        # Compare the integer exactly, before float() can raise OverflowError on
+        # a value far outside any real measurement.
+        raise RecordError(f"{field} is absurd: {str(value)[:32]}")
     number = float(value)
     if not math.isfinite(number):
         raise RecordError(f"{field} is not finite: {value!r}")
@@ -81,6 +90,26 @@ def _object(body: dict[str, Any], key: str, field: str) -> dict[str, Any]:
     return value
 
 
+def _epsilon(base: float) -> float:
+    return TOLERANCE * max(1.0, abs(base))
+
+
+def _check_timings(wall: float, span: float, queue: float, init: float) -> None:
+    """Refuse contradictory timings while tolerating float residue.
+
+    Both identities are checked here, at parse time, so a refused round is
+    named by its JSONL line before it can be loaded or appended.
+    """
+    if span > wall + _epsilon(wall):
+        raise RecordError(
+            "negative client overhead: client wall is less than the gateway span"
+        )
+    if queue + init > span + _epsilon(span):
+        raise RecordError(
+            "negative gateway execution: queue plus init exceeds the gateway span"
+        )
+
+
 def _validate(body: Any) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise RecordError("record must be a JSON object")
@@ -97,11 +126,12 @@ def _validate(body: Any) -> dict[str, Any]:
     tokens = _object(body, "tokens", "tokens block")
 
     _non_negative(_member(client, "startup_s", "client.startup_s"), "client.startup_s")
-    _non_negative(_member(client, "wall_s", "client.wall_s"), "client.wall_s")
-    _non_negative(_member(gateway, "queue_s", "gateway.queue_s"), "gateway.queue_s")
-    _non_negative(_member(gateway, "init_s", "gateway.init_s"), "gateway.init_s")
-    _non_negative(_member(gateway, "span_s", "gateway.span_s"), "gateway.span_s")
+    wall = _non_negative(_member(client, "wall_s", "client.wall_s"), "client.wall_s")
+    queue = _non_negative(_member(gateway, "queue_s", "gateway.queue_s"), "gateway.queue_s")
+    init = _non_negative(_member(gateway, "init_s", "gateway.init_s"), "gateway.init_s")
+    span = _non_negative(_member(gateway, "span_s", "gateway.span_s"), "gateway.span_s")
     _non_negative(_member(body, "tool_s", "tool_s"), "tool_s")
+    _check_timings(wall, span, queue, init)
 
     input_tokens = _integer(_member(tokens, "input", "tokens.input"), "tokens.input")
     _integer(_member(tokens, "output", "tokens.output"), "tokens.output")
@@ -132,16 +162,10 @@ def _metrics(record: dict[str, Any]) -> dict[str, float]:
     init = _number(gateway["init_s"], "gateway.init_s")
     tool = _number(body["tool_s"], "tool_s")
 
-    overhead = wall - span
-    if overhead < 0:
-        raise RecordError(
-            "negative client overhead: client wall is less than the gateway span"
-        )
-    execution = span - queue - init
-    if execution < 0:
-        raise RecordError(
-            "negative gateway execution: queue plus init exceeds the gateway span"
-        )
+    # _validate has already refused contradictory timings; clamp the float
+    # residue of an exact identity (for example 0.3 - 0.1 - 0.2) to zero.
+    overhead = max(wall - span, 0.0)
+    execution = max(span - queue - init, 0.0)
 
     input_tokens = int(tokens["input"])
     cached = int(tokens["cached_input"])
@@ -192,24 +216,28 @@ def load(path: Any) -> list[dict[str, Any]]:
     """Load non-blank JSONL records, naming the line of a malformed record."""
     records: list[dict[str, Any]] = []
     try:
-        with open(path, "r", encoding="utf-8") as handle:
-            text = handle.read()
+        handle = open(path, "rb")
     except OSError as exc:
         raise RecordError(f"cannot read {path}: {exc}") from exc
 
-    for number, line in enumerate(text.splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            body = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise RecordError(f"line {number}: invalid JSON: {exc.msg}") from exc
-        try:
-            records.append(parse_record(body))
-        except MissingMeasurement as exc:
-            raise MissingMeasurement(f"line {number}: {exc}") from exc
-        except RecordError as exc:
-            raise RecordError(f"line {number}: {exc}") from exc
+    with handle:
+        for number, raw in enumerate(handle, start=1):
+            try:
+                line = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                raise RecordError(f"line {number}: not valid UTF-8") from None
+            if not line.strip():
+                continue
+            try:
+                body = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise RecordError(f"line {number}: invalid JSON: {exc.msg}") from exc
+            try:
+                records.append(parse_record(body))
+            except MissingMeasurement as exc:
+                raise MissingMeasurement(f"line {number}: {exc}") from exc
+            except RecordError as exc:
+                raise RecordError(f"line {number}: {exc}") from exc
     return records
 
 
@@ -218,13 +246,34 @@ def summarize_file(path: Any) -> dict[str, Any]:
     return summarize(load(path))
 
 
+def _ends_with_newline(path: Any) -> bool:
+    """True when the file is absent, empty, or its last byte ends a line."""
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(0, 2)
+            if not handle.tell():
+                return True
+            handle.seek(-1, 2)
+            return handle.read(1) == b"\n"
+    except FileNotFoundError:
+        return True
+    except OSError as exc:
+        raise RecordError(f"cannot read {path}: {exc}") from exc
+
+
 def append_record(path: Any, record: Any) -> None:
-    """Append one validated record to an explicitly named output path."""
+    """Append one validated record to an explicitly named output path.
+
+    A file whose last record lacks a trailing newline would otherwise receive a
+    second JSON object on the same line and become unreadable, so a boundary is
+    written first.
+    """
     body = parse_record(record)
     line = json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    separator = "" if _ends_with_newline(path) else "\n"
     try:
         with open(path, "a", encoding="utf-8") as handle:
-            handle.write(line + "\n")
+            handle.write(separator + line + "\n")
     except OSError as exc:
         raise RecordError(f"cannot write {path}: {exc}") from exc
 

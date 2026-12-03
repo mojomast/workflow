@@ -22,7 +22,7 @@ local batch tool: it never runs in CI against a live gateway.
 | Field | Meaning |
 |---|---|
 | `round` | The warm round number, an integer |
-| `client.startup_s` | Client startup before the round, reported apart from the round |
+| `client.startup_s` | Client startup before the round; recorded with the round so it stays visible, and deliberately not summed into the seven timing totals |
 | `client.wall_s` | The client's own wall time for the round |
 | `gateway.queue_s` | Time spent queued before gateway work began |
 | `gateway.init_s` | Gateway initialization time |
@@ -43,14 +43,20 @@ Each round reports:
 - cache share = `tokens.cached_input / tokens.input`, or `0` when input is zero.
 
 Queue, init and tool time are reported separately and are never folded into
-gateway execution. The summary sums every per-round metric, so its totals equal
+gateway execution. Client startup is recorded with every round, not inferred:
+it precedes the measured round, so it is not one of the seven summed timing
+totals. The summary sums every per-round metric, so its totals equal
 the sum of the rounds it loaded; token totals are summed per direction and the
 summary cache share is total cached input over total input.
 
 A negative client overhead is refused rather than clamped: the two clocks
-disagree, so the round is unusable. A cache share above one is refused for the
+disagree, so the round is unusable. The identity tolerates only the residue of
+binary floating point (a fraction of a nanosecond), so an exact zero-execution
+round such as span `0.3` with queue `0.1` and init `0.2` is still a valid round.
+A cache share above one is refused for the
 same reason. An unknown schema, a non-integer round, and a non-finite or absurd
-number (NaN, Infinity, `1e400`) are also refused.
+number (NaN, Infinity, `1e400`, a 400-digit integer) are also refused, and a
+line that is not valid UTF-8 is refused by line number.
 
 ## Why a missing measurement is an error
 
@@ -68,5 +74,8 @@ python3 tools/warm_latency.py rounds.jsonl
 
 The command prints exactly one JSON summary line and exits `0` on success,
 including an empty run. A malformed line exits `2` and names its line number; an
-unknown schema exits `2` and names the schema. The harness opens no socket and
+unknown schema exits `2` and names the schema. `append_record` validates the
+round before writing and first restores a record boundary when the file's last
+byte does not end a line, so an existing record without a trailing newline is
+never concatenated into an unreadable one. The harness opens no socket and
 writes nothing unless an explicit output path is given to `append_record`.
