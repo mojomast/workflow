@@ -77,6 +77,7 @@ offending `field` where one exists, and a human-readable `detail`:
 | `ultra_not_permitted` | the profile or a role asks for `ultra` |
 | `config_not_an_object` | the document is not a JSON object |
 | `config_unreadable` | the configured path exists but is not readable JSON, or the path cannot be looked up |
+| `config_duplicate_member` | the configuration names the same member twice, so its value would depend on key order |
 | `thinking_not_supplied` | `thinking.enabled` is missing, so the profile does not say whether reasoning is on |
 | `thinking_enabled_not_boolean` | `thinking.enabled` is not a JSON boolean (a string such as `"false"` does not disable reasoning) |
 | `roles_not_an_object` | `roles` is supplied but is not an object (an explicit `null` included) |

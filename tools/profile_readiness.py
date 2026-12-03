@@ -295,10 +295,13 @@ def _review_role(
 
 
 def _main_loop_level(
-    roles: dict[str, Any], global_level: str
+    roles: dict[str, Any], global_level: str, thinking_enabled: bool
 ) -> tuple[str | None, list[dict[str, Any]]]:
     level, refusal = _resolve_role(
-        "main_loop", roles.get("main_loop", "global"), global_level, thinking_enabled=True
+        "main_loop",
+        roles.get("main_loop", "global"),
+        global_level,
+        thinking_enabled=thinking_enabled,
     )
     if refusal is not None:
         return None, [refusal]
@@ -317,13 +320,13 @@ def _main_loop_level(
     return level, refusals
 
 
-def _enabled_levels(
-    roles: dict[str, Any], global_level: str
+def _resolved_levels(
+    roles: dict[str, Any], global_level: str, thinking_enabled: bool
 ) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
-    """Resolve every role when thinking is enabled."""
+    """Resolve every role and check the documented relationships."""
 
     refusals: list[dict[str, Any]] = []
-    main_level, main_refusals = _main_loop_level(roles, global_level)
+    main_level, main_refusals = _main_loop_level(roles, global_level, thinking_enabled)
     refusals.extend(main_refusals)
     if main_level is None:
         return None, refusals
@@ -332,18 +335,22 @@ def _enabled_levels(
     main_index = LEVELS.index(main_level)
     for role in ONE_LEVEL_ROLES:
         level, role_refusals = _one_level_role(
-            role, roles, global_level, main_index, True
+            role, roles, global_level, main_index, thinking_enabled
         )
         refusals.extend(role_refusals)
         if level is not None:
             levels[role] = level
 
-    level, role_refusals = _auxiliary_role(roles, global_level, main_index, True)
+    level, role_refusals = _auxiliary_role(
+        roles, global_level, main_index, thinking_enabled
+    )
     refusals.extend(role_refusals)
     if level is not None:
         levels["auxiliary_security"] = level
 
-    review_level, review_refusals = _review_role(roles, global_level, True)
+    review_level, review_refusals = _review_role(
+        roles, global_level, thinking_enabled
+    )
     refusals.extend(review_refusals)
     if review_level is not None:
         levels["background_review"] = review_level
@@ -364,7 +371,7 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
     # The documented relationships are checked the same way whether or not
     # thinking is enabled; a disabled profile still may not be contradictory
     # (AC-002 refuses "+2" rather than letting the disabled return hide it).
-    levels, level_refusals = _enabled_levels(roles, global_level)
+    levels, level_refusals = _resolved_levels(roles, global_level, thinking_enabled)
     refusals.extend(level_refusals)
     if not thinking_enabled:
         return {role: DISABLED for role in ROLE_ORDER}, refusals
@@ -463,6 +470,73 @@ def check(config: Any) -> dict[str, Any]:
     return report
 
 
+class _DuplicateMember(ValueError):
+    """A JSON object names the same member twice."""
+
+
+def _no_duplicate_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
+    for name, value in pairs:
+        if name in seen:
+            raise _DuplicateMember(f"duplicate member {name!r}")
+        seen[name] = value
+    return seen
+
+
+def _refused_report(path: Path, code: str, detail: str) -> dict[str, Any]:
+    return {
+        "status": "refused",
+        "ok": False,
+        "levels": {},
+        "refusals": [_refusal(code, detail, field="config")],
+        "path": str(path),
+    }
+
+
+def _skipped_report(path: Path) -> dict[str, Any]:
+    return {
+        "status": "skipped",
+        "ok": True,
+        "levels": {},
+        "refusals": [],
+        "path": str(path),
+    }
+
+
+def _broken_symlink(path: Path) -> Path | None:
+    """Return the first component of ``path`` that is a symlink pointing nowhere."""
+
+    for candidate in (path, *path.parents):
+        try:
+            if candidate.is_symlink() and not candidate.exists():
+                return candidate
+        except OSError:
+            return candidate
+    return None
+
+
+def _load_profile(path: Path) -> tuple[Any, dict[str, Any] | None]:
+    """Read and parse the profile; a rejection comes back as a report."""
+
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return None, _refused_report(
+            path, "config_unreadable", f"configuration could not be read: {type(exc).__name__}"
+        )
+    try:
+        body = json.loads(text, object_pairs_hook=_no_duplicate_members)
+    except _DuplicateMember as exc:
+        return None, _refused_report(path, "config_duplicate_member", str(exc))
+    except ValueError as exc:
+        return None, _refused_report(
+            path,
+            "config_unreadable",
+            f"configuration could not be read as JSON: {type(exc).__name__}",
+        )
+    return body, None
+
+
 def check_path(path: str | Path) -> dict[str, Any]:
     """Check the profile at ``path``; an absent file is a clean skip."""
 
@@ -470,59 +544,23 @@ def check_path(path: str | Path) -> dict[str, Any]:
     try:
         os.stat(config_path)
     except FileNotFoundError:
-        if config_path.is_symlink():
-            return {
-                "status": "refused",
-                "ok": False,
-                "levels": {},
-                "refusals": [
-                    _refusal(
-                        "config_unreadable",
-                        "configuration path is a symlink that resolves to nothing",
-                        field="config",
-                    )
-                ],
-                "path": str(config_path),
-            }
-        return {
-            "status": "skipped",
-            "ok": True,
-            "levels": {},
-            "refusals": [],
-            "path": str(config_path),
-        }
+        if _broken_symlink(config_path) is not None:
+            return _refused_report(
+                config_path,
+                "config_unreadable",
+                "configuration path passes through a symlink that resolves to nothing",
+            )
+        return _skipped_report(config_path)
     except OSError as exc:
-        return {
-            "status": "refused",
-            "ok": False,
-            "levels": {},
-            "refusals": [
-                _refusal(
-                    "config_unreadable",
-                    f"configuration path could not be looked up: {type(exc).__name__}",
-                    field="config",
-                )
-            ],
-            "path": str(config_path),
-        }
+        return _refused_report(
+            config_path,
+            "config_unreadable",
+            f"configuration path could not be looked up: {type(exc).__name__}",
+        )
 
-    try:
-        body = json.loads(config_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return {
-            "status": "refused",
-            "ok": False,
-            "levels": {},
-            "refusals": [
-                _refusal(
-                    "config_unreadable",
-                    f"configuration could not be read as JSON: {type(exc).__name__}",
-                    field="config",
-                )
-            ],
-            "path": str(config_path),
-        }
-
+    body, refusal_report = _load_profile(config_path)
+    if refusal_report is not None:
+        return refusal_report
     report = check(body)
     report["path"] = str(config_path)
     return report
