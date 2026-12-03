@@ -317,6 +317,14 @@ def _main_loop_level(
         )
     if level == "ultra":
         refusals.append(_ultra_refusal("roles.main_loop"))
+    if thinking_enabled and level != "low":
+        refusals.append(
+            _refusal(
+                "main_loop_not_low",
+                "the routine main loop must run at low effort (AC-001), not at another level",
+                field="roles.main_loop",
+            )
+        )
     return level, refusals
 
 
@@ -359,13 +367,10 @@ def _resolved_levels(
 
 
 def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
-    global_level, thinking_enabled, refusals = _global_context(config)
-    if global_level is None:
-        return None, refusals
-
+    global_level, thinking_enabled, context_refusals = _global_context(config)
     roles, role_refusals = _roles_mapping(config)
-    refusals.extend(role_refusals)
-    if thinking_enabled is None:
+    refusals = role_refusals + context_refusals
+    if global_level is None or thinking_enabled is None:
         return None, refusals
 
     # The documented relationships are checked the same way whether or not
@@ -553,6 +558,10 @@ def check_path(path: str | Path) -> dict[str, Any]:
     config_path = Path(path)
     try:
         os.stat(config_path)
+    except ValueError:
+        return _refused_report(
+            config_path, "config_unreadable", "configuration path is not a usable path"
+        )
     except FileNotFoundError:
         if _broken_symlink(config_path) is not None:
             return _refused_report(

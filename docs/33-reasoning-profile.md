@@ -9,7 +9,9 @@ and refuses a contradiction.
 
 ## What the profile describes
 
-The routine main loop runs at low effort. Review and compression work one level
+The routine main loop runs at low effort; with thinking enabled a profile whose
+main loop resolves to any other level is refused, because AC-001 names low as
+the routine calibration rather than a default. Review and compression work one level
 above it, auxiliary security keeps a margin, and a same-model background review
 inherits its parent. The model id and provider are supplied by the deployment;
 the checker never defaults or hardcodes either.
@@ -82,6 +84,7 @@ offending `field` where one exists, and a human-readable `detail`:
 | `thinking_enabled_not_boolean` | `thinking.enabled` is not a JSON boolean (a string such as `"false"` does not disable reasoning) |
 | `roles_not_an_object` | `roles` is supplied but is not an object (an explicit `null` included) |
 | `main_loop_not_global` | the main loop resolves to a level other than `effort.global` |
+| `main_loop_not_low` | with thinking enabled, the routine main loop does not resolve to `low` (AC-001) |
 | `ultra_allowed_not_permitted` | `ultra_allowed` is `true` |
 | `ultra_allowed_not_boolean` | `ultra_allowed` is present but is not the boolean `false` |
 
