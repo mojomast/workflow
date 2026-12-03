@@ -328,6 +328,10 @@ def _resolved_levels(
     refusals: list[dict[str, Any]] = []
     main_level, main_refusals = _main_loop_level(roles, global_level, thinking_enabled)
     refusals.extend(main_refusals)
+    review_level, review_refusals = _review_role(
+        roles, global_level, thinking_enabled
+    )
+    refusals.extend(review_refusals)
     if main_level is None:
         return None, refusals
 
@@ -348,10 +352,6 @@ def _resolved_levels(
     if level is not None:
         levels["auxiliary_security"] = level
 
-    review_level, review_refusals = _review_role(
-        roles, global_level, thinking_enabled
-    )
-    refusals.extend(review_refusals)
     if review_level is not None:
         levels["background_review"] = review_level
 
@@ -474,6 +474,12 @@ class _DuplicateMember(ValueError):
     """A JSON object names the same member twice."""
 
 
+def _reject_constant(name: str) -> Any:
+    """Refuse ``NaN``/``Infinity``, which JSON does not allow."""
+
+    raise ValueError(f"non-JSON constant {name}")
+
+
 def _no_duplicate_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     seen: dict[str, Any] = {}
     for name, value in pairs:
@@ -520,15 +526,19 @@ def _load_profile(path: Path) -> tuple[Any, dict[str, Any] | None]:
 
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError as exc:
+    except (OSError, UnicodeError, RecursionError) as exc:
         return None, _refused_report(
             path, "config_unreadable", f"configuration could not be read: {type(exc).__name__}"
         )
     try:
-        body = json.loads(text, object_pairs_hook=_no_duplicate_members)
+        body = json.loads(
+            text,
+            object_pairs_hook=_no_duplicate_members,
+            parse_constant=_reject_constant,
+        )
     except _DuplicateMember as exc:
         return None, _refused_report(path, "config_duplicate_member", str(exc))
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         return None, _refused_report(
             path,
             "config_unreadable",
