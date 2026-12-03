@@ -59,9 +59,24 @@ FIRST_COVERED_PR = 35
 EXCLUDED_PRS: dict[int, str] = {
     201: (
         "lease landing: registers the approved perf-p8-reasoning-profile contract "
-        "9d662381 and its lease (two `.rizzstack/**` paths only). Metadata only, no "
-        "product or changelog surface, and it carries its own exclusion so merging it "
-        "leaves main green"
+        "9d662381 and its lease, plus this registry exclusion (two `.rizzstack/**` paths "
+        "and this file only). Metadata only, no product or changelog surface, and it "
+        "carries its own exclusion so merging it leaves main green"
+    ),
+    200: (
+        "lease landing: adds the approved G1 r5 gate-authority-vendor contract 4c361fda and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
+    199: (
+        "lease landing: adds the approved OBS-CI-RUNS-HANDOFF contract feb24180 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
+    198: (
+        "lease landing: adds the approved LEDGER-WATCH contract 1412cb51 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
     ),
     197: (
         "docs-only: points the coordinator playbook and the lease-tamper gate doc at "
