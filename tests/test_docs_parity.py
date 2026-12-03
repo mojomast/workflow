@@ -57,6 +57,14 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    203: (
+        "PERF-P8 reasoning profile: adds tools/profile_readiness.py and "
+        "docs/33-reasoning-profile.md for the frozen perf-p8-reasoning-profile "
+        "contract at d50f39eb, plus the one README chapter-index row and the "
+        "docs/profiles.md reasoning section. The frozen slice prohibits CHANGELOG.md, "
+        "so this PR carries its own exclusion (the #199/#201 precedent) and merging "
+        "it leaves main green"
+    ),
     202: (
         "lease landing: registers the approved perf-p8-reasoning-profile r3 contract "
         "d50f39eb and moves the lease to it, plus this registry exclusion (one new "
