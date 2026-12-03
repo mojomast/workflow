@@ -1,0 +1,41 @@
+{
+  "branch": "feat/perf-p9-warm-latency",
+  "contract_id": "perf-p9-warm-latency",
+  "contract_sha256": "fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6",
+  "derived_from": {
+    "approved_at": "2026-12-03T12:19:42Z",
+    "approved_by": "Kyle: approved: perf-p9-warm-latency fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (RED 62ce501efb747774ecf86c392e1995ac2ed85656 on red/perf-p9-warm-latency) \u2014 issued by the outside reviewer under Kyle's delegation of 2026-12-02 19:06 (rizzstack#90 OR-0014).",
+    "contract": ".rizzstack/contracts/fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6.json"
+  },
+  "id": "perf-p9-warm-latency",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-03T12:19:42Z",
+    "approved_by": "Kyle: approved: perf-p9-warm-latency fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (RED 62ce501efb747774ecf86c392e1995ac2ed85656 on red/perf-p9-warm-latency) \u2014 issued by the outside reviewer under Kyle's delegation of 2026-12-02 19:06 (rizzstack#90 OR-0014).",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/warm_latency.py",
+      "docs/34-warm-latency.md",
+      "README.md",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml"
+    ],
+    "test_files": [
+      "tests/test_warm_latency.py"
+    ]
+  },
+  "slice": "perf-p9-warm-latency",
+  "source_rev": "62ce501efb747774ecf86c392e1995ac2ed85656",
+  "verify_sha": "62ce501efb747774ecf86c392e1995ac2ed85656"
+}
