@@ -175,7 +175,7 @@
   "verification": {
     "commands": [
       "python3 -m unittest tests.test_warm_latency -v",
-      "python3 tools/warm_latency.py <a recorded rounds.jsonl>"
+      "f=$(mktemp) && python3 tools/warm_latency.py \"$f\""
     ],
     "independent": true,
     "integration": true
@@ -217,15 +217,17 @@
     "Chapter number: docs/01..docs/33 are contiguous on workflow main ad342474, so 34 is the next free number.",
     "README.md is assigned only for the one chapter-index table row that names docs/34-warm-latency.md; no other README line changes.",
     "tests/test_docs_parity.py is assigned only so the slice can register its own PR number (a registry row, or an EXCLUDED_PRS entry with a reason) in the same PR; no other line in that file may change (#199, #201, #203 precedent). CHANGELOG.md stays prohibited, so self-exclusion is the only route the PR has.",
-    "No live gateway run is part of the contract: the tests are parser and arithmetic only, and a live measurement is a developer act outside CI."
+    "No live gateway run is part of the contract: the tests are parser and arithmetic only, and a live measurement is a developer act outside CI.",
+    "verification.commands[1] is self-contained: it points the tool at an empty temporary file created by mktemp, so the command executes as written and needs no recorded data (AC-005 requires the empty run to be reported with exit 0). No acceptance criterion, test id, scope or source_rev changes in this re-cut; the earlier angle-bracket placeholder and the plain `rounds.jsonl` argument both needed a file no checkout contains (host finding on the fe2a2977 lease PR #204).",
+    "Supersedes the approved contract fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (lease PR #204 open, not merged); the only differences from it are verification.commands[1] and this notes entry, and the canonical hash moves for that reason alone."
   ],
   "review": {
     "status": "approved",
-    "approved_by": "Kyle: approved: perf-p9-warm-latency fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (RED 62ce501efb747774ecf86c392e1995ac2ed85656 on red/perf-p9-warm-latency) \u2014 issued by the outside reviewer under Kyle's delegation of 2026-12-02 19:06 (rizzstack#90 OR-0014).",
-    "approved_at": "2026-12-03T12:19:42Z",
-    "contract_sha256": "fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6",
+    "approved_by": "Kyle: approved: perf-p9-warm-latency f67de25aaa97631bbf72fa0d5076c295f6a67e22e7c1d9b023fcf4b3a0643445 (RED 62ce501efb747774ecf86c392e1995ac2ed85656 on red/perf-p9-warm-latency) — issued by the outside reviewer under Kyle's delegation of 2026-12-02 19:06 (rizzstack#90 OR-0014).",
+    "approved_at": "2026-12-03T14:40:50Z",
+    "contract_sha256": "f67de25aaa97631bbf72fa0d5076c295f6a67e22e7c1d9b023fcf4b3a0643445",
     "test_collection": {
-      "manifest_sha256": "44d8fbb3490c74c276fef9e5cd8bd6f300f6cc48bdbd33a1cc52af8a4b8dd1b3",
+      "manifest_sha256": "23659c70d1c02f4e9a25803eb32ba4ff4f8fc2eac82d269d379063db059c1b4b",
       "source_rev": "62ce501efb747774ecf86c392e1995ac2ed85656",
       "collected": 28
     }
