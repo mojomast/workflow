@@ -57,6 +57,13 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    205: (
+        "PERF-P9 warm latency: adds tools/warm_latency.py and "
+        "docs/34-warm-latency.md for the frozen perf-p9-warm-latency "
+        "contract at f67de25a, plus the one README chapter-index row. The frozen "
+        "slice prohibits CHANGELOG.md, so this PR carries its own exclusion (the "
+        "#199/#201/#203 precedent) and merging it leaves main green"
+    ),
     204: (
         "lease landing: registers the approved perf-p9-warm-latency r3 contract "
         "f67de25a, replacing the abandoned fe2a2977 file, and moves the lease to it, "
