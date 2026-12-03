@@ -1,0 +1,224 @@
+{
+  "id": "perf-p9-warm-latency",
+  "title": "PERF-P9: warm-latency measurement harness",
+  "contract_version": "acdd/1",
+  "source_rev": "62ce501efb747774ecf86c392e1995ac2ed85656",
+  "targets": [
+    {
+      "repo": "mojomast/workflow",
+      "base": "ad342474e3306d38b5e17331d3fa33eabbdd8de4",
+      "red": "62ce501efb747774ecf86c392e1995ac2ed85656",
+      "red_branch": "red/perf-p9-warm-latency"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "outcome": {
+    "summary": "PERF-P9: a warm-latency measurement harness. Each round records the client's own wall and startup time, the gateway's queue, init and span, token counts with cached input, and tool time in JSONL. The harness reports client overhead as wall minus span per round and in total, keeps queue, init and gateway execution apart, refuses a missing measurement instead of reading it as zero, and reproduces every summary from the stored records. It opens no socket and writes nothing but an explicitly named output path.",
+    "observable_behavior": [
+      "a warm round's client overhead is a reported number, not an inference from a total",
+      "queue and init are visible apart from gateway execution, so a slow queue is not blamed on the model",
+      "a round that did not record a gateway span is an error, never a suspiciously fast zero",
+      "the stored JSONL reproduces the same summary later, so a measurement can be re-examined"
+    ]
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/warm_latency.py",
+      "docs/34-warm-latency.md",
+      "README.md",
+      "tests/test_docs_parity.py"
+    ],
+    "test_files": [
+      "tests/test_warm_latency.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml"
+    ]
+  },
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "module",
+      "name": "tools.warm_latency",
+      "notes": "Record schema rizzstack.warm-latency/1, RecordError and MissingMeasurement; no other module imports it."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.warm_latency.parse_record",
+      "notes": "parse_record(obj) -> normalised record; an unknown schema or a non-integer round is RecordError."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.warm_latency.round_metrics",
+      "notes": "round_metrics(record) -> {client_wall_s, gateway_span_s, client_overhead_s, queue_s, init_s, gateway_exec_s, tool_s, tokens, cache_share}; a missing measurement is MissingMeasurement, a contradiction RecordError."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.warm_latency.summarize",
+      "notes": "summarize(records) -> {schema, rounds, the seven total keys, tokens, cache_share}; totals are the sum of the per-round metrics."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.warm_latency.summarize_file",
+      "notes": "summarize_file(path) -> same summary; blank lines skipped, a malformed line is RecordError naming its line number."
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "tools.warm_latency.append_record",
+      "notes": "append_record(path, record) appends one measured round to the explicit path and writes nothing else."
+    },
+    {
+      "change": "add",
+      "kind": "cli",
+      "name": "python3 tools/warm_latency.py <rounds.jsonl>",
+      "notes": "One JSON summary line; exit 0, or 2 on a missing measurement or a refused record."
+    },
+    {
+      "change": "add",
+      "kind": "file",
+      "name": "docs/34-warm-latency.md",
+      "notes": "The warm-round record schema, the overhead identity, why a missing measurement is an error, and the fact that the harness never runs in CI against a live gateway."
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "A warm round's client overhead is its client wall minus the gateway's reported span, computed per round and in total.",
+      "tests": [
+        "tests/test_warm_latency.py::OverheadTest::test_client_overhead_is_wall_minus_gateway_span"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "Queue and init are reported separately and are not part of gateway execution (span minus queue minus init); tool time is reported apart from gateway time.",
+      "tests": [
+        "tests/test_warm_latency.py::OverheadTest::test_queue_and_init_are_reported_separately",
+        "tests/test_warm_latency.py::OverheadTest::test_gateway_execution_excludes_queue_and_init",
+        "tests/test_warm_latency.py::OverheadTest::test_tool_time_is_reported_apart_from_gateway_time"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "A missing gateway block, gateway span or client wall is an error (MissingMeasurement), never a zero, and a round whose gateway span exceeds its client wall or whose cached input exceeds its input is refused (RecordError) rather than clamped.",
+      "tests": [
+        "tests/test_warm_latency.py::MissingDataTest::test_a_missing_gateway_block_is_an_error_not_zero",
+        "tests/test_warm_latency.py::MissingDataTest::test_a_missing_span_is_an_error_even_with_other_gateway_fields",
+        "tests/test_warm_latency.py::MissingDataTest::test_a_missing_client_wall_is_an_error",
+        "tests/test_warm_latency.py::MissingDataTest::test_a_missing_measurement_in_the_file_fails_the_summary",
+        "tests/test_warm_latency.py::OverheadTest::test_a_negative_overhead_is_refused",
+        "tests/test_warm_latency.py::TokenTest::test_cache_share_above_one_is_refused"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "statement": "Token totals are summed per direction, and cache share is cached input over input for each round and in the summary, zero when there is no input.",
+      "tests": [
+        "tests/test_warm_latency.py::TokenTest::test_token_totals_are_summed_per_direction",
+        "tests/test_warm_latency.py::TokenTest::test_cache_share_is_cached_over_input",
+        "tests/test_warm_latency.py::TokenTest::test_a_single_round_reports_its_own_cache_share",
+        "tests/test_warm_latency.py::TokenTest::test_cache_share_is_zero_when_there_are_no_input_tokens"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "statement": "Rounds count records rather than lines, totals equal the sum of the per-round metrics, and the summary is reproducible from the stored JSONL (one record round-trips; blank lines are skipped; an empty run is reported).",
+      "tests": [
+        "tests/test_warm_latency.py::SummaryTest::test_rounds_count_records_not_lines",
+        "tests/test_warm_latency.py::SummaryTest::test_totals_equal_the_sum_of_round_metrics",
+        "tests/test_warm_latency.py::SummaryTest::test_the_summary_is_reproducible_from_the_stored_records",
+        "tests/test_warm_latency.py::SummaryTest::test_an_empty_run_is_reported_not_crashed",
+        "tests/test_warm_latency.py::ParseTest::test_a_record_round_trips_through_jsonl",
+        "tests/test_warm_latency.py::ParseTest::test_blank_lines_are_skipped"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "statement": "The harness never mutates production: it opens no socket, writes nothing beside its input, and writes only to an explicitly named output path.",
+      "tests": [
+        "tests/test_warm_latency.py::NoSideEffectTest::test_the_harness_opens_no_socket",
+        "tests/test_warm_latency.py::NoSideEffectTest::test_the_harness_writes_nothing_beside_its_input",
+        "tests/test_warm_latency.py::NoSideEffectTest::test_an_explicit_output_path_is_the_only_write"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-007",
+      "statement": "The CLI prints exactly one JSON summary line and exits 0, and exits 2 with the reason on a missing measurement or a refused record, naming the line number for a malformed line and the schema for an unknown one.",
+      "tests": [
+        "tests/test_warm_latency.py::CliTest::test_cli_prints_one_json_line_and_exits_zero",
+        "tests/test_warm_latency.py::CliTest::test_cli_exits_two_on_missing_gateway_data",
+        "tests/test_warm_latency.py::CliTest::test_cli_exits_two_on_a_malformed_line",
+        "tests/test_warm_latency.py::ParseTest::test_a_malformed_line_names_its_line_number",
+        "tests/test_warm_latency.py::ParseTest::test_an_unknown_schema_is_refused"
+      ],
+      "verification": "test"
+    }
+  ],
+  "verification": {
+    "commands": [
+      "python3 -m unittest tests.test_warm_latency -v",
+      "f=$(mktemp) && python3 tools/warm_latency.py \"$f\""
+    ],
+    "independent": true,
+    "integration": true
+  },
+  "risk": {
+    "tier": "low",
+    "blast_radius": "a developer measurement tool and one docs chapter; not on any runtime path",
+    "reasons": [
+      "a harness that reads a missing measurement as zero would report a fast round that never happened",
+      "a harness that opens a socket or writes beside its input would touch production while measuring it"
+    ]
+  },
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests"
+    ]
+  },
+  "notes": [
+    "Chapter number: docs/01..docs/33 are contiguous on workflow main ad342474, so 34 is the next free number.",
+    "README.md is assigned only for the one chapter-index table row that names docs/34-warm-latency.md; no other README line changes.",
+    "tests/test_docs_parity.py is assigned only so the slice can register its own PR number (a registry row, or an EXCLUDED_PRS entry with a reason) in the same PR; no other line in that file may change (#199, #201, #203 precedent). CHANGELOG.md stays prohibited, so self-exclusion is the only route the PR has.",
+    "No live gateway run is part of the contract: the tests are parser and arithmetic only, and a live measurement is a developer act outside CI.",
+    "verification.commands[1] is self-contained: it points the tool at an empty temporary file created by mktemp, so the command executes as written and needs no recorded data (AC-005 requires the empty run to be reported with exit 0). No acceptance criterion, test id, scope or source_rev changes in this re-cut; the earlier angle-bracket placeholder and the plain `rounds.jsonl` argument both needed a file no checkout contains (host finding on the fe2a2977 lease PR #204).",
+    "Supersedes the approved contract fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (lease PR #204 open, not merged); the only differences from it are verification.commands[1] and this notes entry, and the canonical hash moves for that reason alone."
+  ]
+}
