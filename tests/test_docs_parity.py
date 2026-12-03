@@ -64,6 +64,19 @@ EXCLUDED_PRS: dict[int, str] = {
         "so this PR carries its own exclusion (the #199/#201 precedent) and merging "
         "it leaves main green"
     ),
+    202: (
+        "lease landing: registers the approved perf-p8-reasoning-profile r3 contract "
+        "d50f39eb and moves the lease to it, plus this registry exclusion (one new "
+        "`.rizzstack/contracts/**` path, the `.rizzstack/leases/**` lease and this file only). "
+        "Metadata only, no product or changelog surface, and it carries its own exclusion "
+        "so merging it leaves main green"
+    ),
+    201: (
+        "lease landing: registers the approved perf-p8-reasoning-profile contract "
+        "9d662381 and its lease, plus this registry exclusion (two `.rizzstack/**` paths "
+        "and this file only). Metadata only, no product or changelog surface, and it "
+        "carries its own exclusion so merging it leaves main green"
+    ),
     200: (
         "lease landing: adds the approved G1 r5 gate-authority-vendor contract 4c361fda and its lease "
         "(gate metadata only, no product or changelog surface); it carries its own "

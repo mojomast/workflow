@@ -1,0 +1,43 @@
+{
+  "branch": "feat/perf-p8-reasoning-profile",
+  "contract_id": "perf-p8-reasoning-profile",
+  "contract_sha256": "d50f39eb89fae67d372cbd0b72b4abdcca09cdcae8a9764b8b92a974d80b036a",
+  "derived_from": {
+    "approved_at": "2026-12-03T09:41:01Z",
+    "approved_by": "Kyle: approved: perf-p8-reasoning-profile d50f39eb89fae67d372cbd0b72b4abdcca09cdcae8a9764b8b92a974d80b036a (RED 7c656cff724dc943d52e4194207e6260bb354027 on red/perf-p8-reasoning-profile) \u2014 issued by the outside reviewer under Kyle's delegation of 2026-12-02 19:06 (rizzstack#90 OR-0014).",
+    "contract": ".rizzstack/contracts/d50f39eb89fae67d372cbd0b72b4abdcca09cdcae8a9764b8b92a974d80b036a.json"
+  },
+  "id": "perf-p8-reasoning-profile",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-03T09:41:01Z",
+    "approved_by": "Kyle: approved: perf-p8-reasoning-profile d50f39eb89fae67d372cbd0b72b4abdcca09cdcae8a9764b8b92a974d80b036a (RED 7c656cff724dc943d52e4194207e6260bb354027 on red/perf-p8-reasoning-profile) \u2014 issued by the outside reviewer under Kyle's delegation of 2026-12-02 19:06 (rizzstack#90 OR-0014).",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/profile_readiness.py",
+      "docs/33-reasoning-profile.md",
+      "docs/profiles.md",
+      "README.md",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml",
+      "profiles/repos.json"
+    ],
+    "test_files": [
+      "tests/test_profile_readiness.py"
+    ]
+  },
+  "slice": "perf-p8-reasoning-profile",
+  "source_rev": "7c656cff724dc943d52e4194207e6260bb354027",
+  "verify_sha": "7c656cff724dc943d52e4194207e6260bb354027"
+}
