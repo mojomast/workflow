@@ -175,7 +175,7 @@
   "verification": {
     "commands": [
       "python3 -m unittest tests.test_warm_latency -v",
-      "python3 tools/warm_latency.py rounds.jsonl"
+      "f=$(mktemp) && python3 tools/warm_latency.py \"$f\""
     ],
     "independent": true,
     "integration": true
@@ -218,7 +218,7 @@
     "README.md is assigned only for the one chapter-index table row that names docs/34-warm-latency.md; no other README line changes.",
     "tests/test_docs_parity.py is assigned only so the slice can register its own PR number (a registry row, or an EXCLUDED_PRS entry with a reason) in the same PR; no other line in that file may change (#199, #201, #203 precedent). CHANGELOG.md stays prohibited, so self-exclusion is the only route the PR has.",
     "No live gateway run is part of the contract: the tests are parser and arithmetic only, and a live measurement is a developer act outside CI.",
-    "verification.commands[1] names the JSONL path as a plain positional argument on purpose: an angle-bracket placeholder is a shell redirection and the command is not runnable as written (host finding on the fe2a2977 lease PR #204). No acceptance criterion, test id, scope or source_rev changes in this re-cut.",
-    "Supersedes the approved contract fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (lease PR #204 open, not merged); the only differences from it are verification.commands[1] and this notes entry, and the canonical hash moves for that reason alone."
+    "verification.commands[1] runs the tool against an empty temporary file created by mktemp, so the command is executable as written and needs no recorded data: AC-005 requires the empty run to be reported with exit 0 (host finding on the fe2a2977 lease PR #204). No acceptance criterion, test id, scope or source_rev changes in this re-cut.",
+    "Supersedes the approved contract fe2a2977f56bd7a96af35ba5932c881fa109c202f6c26b079090d77f807e98d6 (lease PR #204 open, not merged); the only difference from it is verification.commands[1], plus these two notes entries describing that replacement, and the canonical hash moves for that reason alone."
   ]
 }
