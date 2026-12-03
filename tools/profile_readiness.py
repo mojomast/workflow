@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -191,11 +192,15 @@ def _drop_refusal(field: str) -> dict[str, Any]:
 
 
 def _roles_mapping(config: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Read ``roles`` as a mapping of known role names only."""
+    """Read ``roles`` as a mapping of known role names only.
 
-    supplied = config.get("roles")
-    if supplied is None:
+    An omitted key is the documented default; an explicitly supplied value that
+    is not an object is a contradiction, including an explicit ``null``.
+    """
+
+    if "roles" not in config:
         return {}, []
+    supplied = config["roles"]
     if not isinstance(supplied, dict):
         return {}, [
             _refusal(
@@ -215,52 +220,6 @@ def _roles_mapping(config: dict[str, Any]) -> tuple[dict[str, Any], list[dict[st
                 )
             )
     return supplied, refusals
-
-
-def _validate_supplied_roles(
-    roles: dict[str, Any], global_level: str
-) -> list[dict[str, Any]]:
-    """Structural validation that holds whether or not thinking is enabled."""
-
-    refusals: list[dict[str, Any]] = []
-    for role in ROLE_ORDER:
-        if role not in roles:
-            continue
-        spec = roles[role]
-        if role == "background_review":
-            _, refusal = _resolve_review(spec)
-            if refusal is not None:
-                refusals.append(refusal)
-            continue
-        if not isinstance(spec, str):
-            refusals.append(
-                _refusal(
-                    "role_not_resolved",
-                    f"role {role} must be a level, '+N' offset or 'global'",
-                    field=f"roles.{role}",
-                )
-            )
-            continue
-        level, reason = _resolve_spec(spec, global_level)
-        if reason == "unknown":
-            refusals.append(
-                _refusal(
-                    "role_not_resolved",
-                    f"role {role} has unknown effort spec {spec!r}",
-                    field=f"roles.{role}",
-                )
-            )
-        elif reason == "range":
-            refusals.append(
-                _refusal(
-                    "role_not_one_level_above",
-                    f"role {role} offset {spec} leaves the effort range",
-                    field=f"roles.{role}",
-                )
-            )
-        elif level == "ultra":
-            refusals.append(_ultra_refusal(f"roles.{role}"))
-    return refusals
 
 
 def _one_level_role(
@@ -399,14 +358,17 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
 
     roles, role_refusals = _roles_mapping(config)
     refusals.extend(role_refusals)
-    refusals.extend(_validate_supplied_roles(roles, global_level))
-
     if thinking_enabled is None:
         return None, refusals
+
+    # The documented relationships are checked the same way whether or not
+    # thinking is enabled; a disabled profile still may not be contradictory
+    # (AC-002 refuses "+2" rather than letting the disabled return hide it).
+    levels, level_refusals = _enabled_levels(roles, global_level)
+    refusals.extend(level_refusals)
     if not thinking_enabled:
         return {role: DISABLED for role in ROLE_ORDER}, refusals
-    levels, level_refusals = _enabled_levels(roles, global_level)
-    return levels, refusals + level_refusals
+    return levels, refusals
 
 
 def _dedupe(refusals: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -505,7 +467,31 @@ def check_path(path: str | Path) -> dict[str, Any]:
     """Check the profile at ``path``; an absent file is a clean skip."""
 
     config_path = Path(path)
-    if config_path.is_symlink() and not config_path.exists():
+    try:
+        os.stat(config_path)
+    except FileNotFoundError:
+        if config_path.is_symlink():
+            return {
+                "status": "refused",
+                "ok": False,
+                "levels": {},
+                "refusals": [
+                    _refusal(
+                        "config_unreadable",
+                        "configuration path is a symlink that resolves to nothing",
+                        field="config",
+                    )
+                ],
+                "path": str(config_path),
+            }
+        return {
+            "status": "skipped",
+            "ok": True,
+            "levels": {},
+            "refusals": [],
+            "path": str(config_path),
+        }
+    except OSError as exc:
         return {
             "status": "refused",
             "ok": False,
@@ -513,19 +499,10 @@ def check_path(path: str | Path) -> dict[str, Any]:
             "refusals": [
                 _refusal(
                     "config_unreadable",
-                    "configuration path is a symlink that resolves to nothing",
+                    f"configuration path could not be looked up: {type(exc).__name__}",
                     field="config",
                 )
             ],
-            "path": str(config_path),
-        }
-
-    if not config_path.exists():
-        return {
-            "status": "skipped",
-            "ok": True,
-            "levels": {},
-            "refusals": [],
             "path": str(config_path),
         }
 

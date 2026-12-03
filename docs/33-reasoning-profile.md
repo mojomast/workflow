@@ -76,7 +76,13 @@ offending `field` where one exists, and a human-readable `detail`:
 | `reasoning_drop_requires_thinking_disabled` | an effort level tries to drop reasoning while thinking is enabled |
 | `ultra_not_permitted` | the profile or a role asks for `ultra` |
 | `config_not_an_object` | the document is not a JSON object |
-| `config_unreadable` | the configured file exists but is not readable JSON |
+| `config_unreadable` | the configured path exists but is not readable JSON, or the path cannot be looked up |
+| `thinking_not_supplied` | `thinking.enabled` is missing, so the profile does not say whether reasoning is on |
+| `thinking_enabled_not_boolean` | `thinking.enabled` is not a JSON boolean (a string such as `"false"` does not disable reasoning) |
+| `roles_not_an_object` | `roles` is supplied but is not an object (an explicit `null` included) |
+| `main_loop_not_global` | the main loop resolves to a level other than `effort.global` |
+| `ultra_allowed_not_permitted` | `ultra_allowed` is `true` |
+| `ultra_allowed_not_boolean` | `ultra_allowed` is present but is not the boolean `false` |
 
 Reasoning is dropped only by disabling thinking. With
 `"thinking": { "enabled": false }` every level resolves to `disabled` and a
