@@ -107,7 +107,9 @@ and `refusals` is empty exactly when `ok` is true.
 One check reports every independent field error together (contract
 `perf-p8-diagnostics`). An invalid `effort.global` doesn't hide a non-boolean
 `thinking.enabled`, and neither hides a malformed role spec. An unresolved
-`main_loop` doesn't hide a malformed approval, compression or auxiliary spec. A
+`main_loop` doesn't hide a malformed approval, compression or auxiliary spec,
+including `ultra`, an offset that leaves the range, or a dropped level while
+thinking is on. A
 relationship between two fields, such as "one level above" or "a margin above
 the main loop", is still checked only once both sides resolve, so no spurious
 second refusal appears.

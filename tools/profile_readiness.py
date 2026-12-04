@@ -326,15 +326,15 @@ def _main_loop_level(
     return level, refusals
 
 
-def _spec_form_refusals(roles: dict[str, Any], skip: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+def _spec_form_refusals(roles: dict[str, Any]) -> list[dict[str, Any]]:
     """Check each supplied role spec's own form, needing no other field.
 
-    Used when a relationship cannot be evaluated (no global, no thinking flag,
-    or an unresolved main loop) so independent errors are still reported.
+    Used when the global level or the thinking flag is unavailable, so every
+    role's own form error (including ultra) is still reported.
     """
     refusals: list[dict[str, Any]] = []
     for role in ROLE_ORDER:
-        if role in skip or role not in roles:
+        if role not in roles:
             continue
         spec = roles[role]
         if role == "background_review":
@@ -343,6 +343,8 @@ def _spec_form_refusals(roles: dict[str, Any], skip: tuple[str, ...] = ()) -> li
             refusal = _refusal("role_not_resolved",
                                f"role {role} must be a level, '+N' offset or 'global'",
                                field=f"roles.{role}")
+        elif spec == "ultra":
+            refusal = _ultra_refusal(f"roles.{role}")
         elif spec == "global" or spec in LEVELS or _parse_offset(spec) is not None:
             refusal = None
         else:
@@ -351,6 +353,30 @@ def _spec_form_refusals(roles: dict[str, Any], skip: tuple[str, ...] = ()) -> li
                                field=f"roles.{role}")
         if refusal is not None:
             refusals.append(refusal)
+    return refusals
+
+
+def _standalone_role_refusals(
+    roles: dict[str, Any], global_level: str, thinking_enabled: bool
+) -> list[dict[str, Any]]:
+    """Refusals each supplied role earns on its own while the main loop is unresolved.
+
+    The global level and the thinking flag are known, so each spec is resolved
+    against them (an unknown spec, an offset leaving the range, a dropped level
+    with thinking on, and ultra are all refused). Only comparisons with the main
+    loop are deferred, because they need its unresolved value.
+    """
+    refusals: list[dict[str, Any]] = []
+    for role in (*ONE_LEVEL_ROLES, "auxiliary_security"):
+        if role not in roles:
+            continue
+        level, refusal = _resolve_role(
+            role, roles[role], global_level, thinking_enabled=thinking_enabled
+        )
+        if refusal is not None:
+            refusals.append(refusal)
+        elif level == "ultra":
+            refusals.append(_ultra_refusal(f"roles.{role}"))
     return refusals
 
 
@@ -367,7 +393,7 @@ def _resolved_levels(
     )
     refusals.extend(review_refusals)
     if main_level is None:
-        refusals.extend(_spec_form_refusals(roles, skip=("main_loop", "background_review")))
+        refusals.extend(_standalone_role_refusals(roles, global_level, thinking_enabled))
         return None, refusals
 
     levels: dict[str, str] = {"main_loop": main_level}
