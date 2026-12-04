@@ -57,6 +57,13 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    208: (
+        "ledger-watch slice: contrib/rizzstack-observability/rails_ledger.py builds the "
+        "optional rails_ledger snapshot section for the frozen ledger-watch contract "
+        "2d40e1ed (RED 07dd9004), wired through collector.py and the snapshot schema. "
+        "The slice prohibits CHANGELOG.md, so this PR carries its own exclusion (the "
+        "#203/#205/#207 precedent)"
+    ),
     206: (
         "lease landing: registers the frozen perf-p8-diagnostics contract "
         "491f5d8e (RED r3 6edb22e6, compression row for AC-003) and its lease "
