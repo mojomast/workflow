@@ -104,6 +104,14 @@ wire_request(config, messages, role="main_loop") -> dict
 `{ok, status, levels, refusals}`: `levels` names every role's resolved level,
 and `refusals` is empty exactly when `ok` is true.
 
+One check reports every independent field error together (contract
+`perf-p8-diagnostics`). An invalid `effort.global` doesn't hide a non-boolean
+`thinking.enabled`, and neither hides a malformed role spec. An unresolved
+`main_loop` doesn't hide a malformed approval, compression or auxiliary spec. A
+relationship between two fields, such as "one level above" or "a margin above
+the main loop", is still checked only once both sides resolve, so no spurious
+second refusal appears.
+
 `check_path(path)` reads one configured path and returns the same report. An
 absent file is a clean **skip** — `status: "skipped"`, `ok: true`, no refusals
 — never a silent pass. A present, consistent configuration reports

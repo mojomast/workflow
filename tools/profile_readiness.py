@@ -155,19 +155,17 @@ def _global_context(
 ) -> tuple[str | None, bool | None, list[dict[str, Any]]]:
     effort = config.get("effort")
     global_level = effort.get("global") if isinstance(effort, dict) else None
-    if not isinstance(global_level, str) or global_level not in LEVELS:
-        return None, None, [
-            _refusal(
-                "global_effort_not_supplied",
-                "effort.global must name the deployment's global effort level",
-                field="effort.global",
-            )
-        ]
-
     thinking_enabled, thinking_refusal = _thinking_state(config)
     refusals: list[dict[str, Any]] = []
     if thinking_refusal is not None:
         refusals.append(thinking_refusal)
+    if not isinstance(global_level, str) or global_level not in LEVELS:
+        refusals.insert(0, _refusal(
+            "global_effort_not_supplied",
+            "effort.global must name the deployment's global effort level",
+            field="effort.global",
+        ))
+        return None, thinking_enabled, refusals
     if global_level == "ultra":
         refusals.append(_ultra_refusal("effort.global"))
     if global_level == "none" and thinking_enabled:
@@ -328,6 +326,34 @@ def _main_loop_level(
     return level, refusals
 
 
+def _spec_form_refusals(roles: dict[str, Any], skip: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    """Check each supplied role spec's own form, needing no other field.
+
+    Used when a relationship cannot be evaluated (no global, no thinking flag,
+    or an unresolved main loop) so independent errors are still reported.
+    """
+    refusals: list[dict[str, Any]] = []
+    for role in ROLE_ORDER:
+        if role in skip or role not in roles:
+            continue
+        spec = roles[role]
+        if role == "background_review":
+            _, refusal = _resolve_review(spec)
+        elif not isinstance(spec, str):
+            refusal = _refusal("role_not_resolved",
+                               f"role {role} must be a level, '+N' offset or 'global'",
+                               field=f"roles.{role}")
+        elif spec == "global" or spec in LEVELS or _parse_offset(spec) is not None:
+            refusal = None
+        else:
+            refusal = _refusal("role_not_resolved",
+                               f"role {role} has unknown effort spec {spec!r}",
+                               field=f"roles.{role}")
+        if refusal is not None:
+            refusals.append(refusal)
+    return refusals
+
+
 def _resolved_levels(
     roles: dict[str, Any], global_level: str, thinking_enabled: bool
 ) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
@@ -341,6 +367,7 @@ def _resolved_levels(
     )
     refusals.extend(review_refusals)
     if main_level is None:
+        refusals.extend(_spec_form_refusals(roles, skip=("main_loop", "background_review")))
         return None, refusals
 
     levels: dict[str, str] = {"main_loop": main_level}
@@ -371,6 +398,7 @@ def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list
     roles, role_refusals = _roles_mapping(config)
     refusals = role_refusals + context_refusals
     if global_level is None or thinking_enabled is None:
+        refusals.extend(_spec_form_refusals(roles))
         return None, refusals
 
     # The documented relationships are checked the same way whether or not
