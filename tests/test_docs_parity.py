@@ -57,6 +57,12 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    213: (
+        "slop-lint-frozen-tests slice: --frozen-tests-from REV exempts trusted, "
+        "lease-frozen tests/**/test_*.py files from the complexity rule only, for "
+        "the frozen contract d8e24790 (RED 2b65aeea); the slop-lint workflow passes "
+        "the merge base; tools/slop-lint and its workflow only, no product docs"
+    ),
     212: (
         "lease landing: registers the frozen slop-lint-frozen-tests contract "
         "d8e24790 v3 (RED 2b65aeea on red/slop-lint-frozen-tests-r2, 30 "
