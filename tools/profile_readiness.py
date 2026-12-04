@@ -382,6 +382,28 @@ def _partial_role_refusals(
     return refusals
 
 
+def _dropped_main_margin_refusals(roles: dict[str, Any], global_level: str) -> list[dict[str, Any]]:
+    """Role comparisons for a main loop refused only as a dropped level.
+
+    A main loop that resolves to ``none`` while thinking is on is refused, but
+    its level is still known, so supplied roles that resolve cleanly are still
+    compared with it. An unresolvable main loop compares nothing.
+    """
+    spec = roles.get("main_loop", "global")
+    if not isinstance(spec, str):
+        return []
+    main, reason = _resolve_spec(spec, global_level)
+    if reason is not None or main != "none":
+        return []
+    levels: dict[str, str | None] = {}
+    for role in (*ONE_LEVEL_ROLES, "auxiliary_security"):
+        role_spec = roles.get(role)
+        if isinstance(role_spec, str):
+            level, role_reason = _resolve_spec(role_spec, global_level)
+            levels[role] = level if role_reason is None else None
+    return _margin_refusals(levels, LEVELS.index(main))
+
+
 def _resolved_levels(
     roles: dict[str, Any], global_level: str, thinking_enabled: bool
 ) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
@@ -398,6 +420,7 @@ def _resolved_levels(
         refusals.extend(_partial_role_refusals(
             roles, global_level, thinking_enabled, only=(*ONE_LEVEL_ROLES, "auxiliary_security")
         ))
+        refusals.extend(_dropped_main_margin_refusals(roles, global_level))
         return None, refusals
 
     levels: dict[str, str] = {"main_loop": main_level}
@@ -436,31 +459,32 @@ def _literal_relationship_refusals(
     main = roles.get("main_loop", "global")
     if not isinstance(main, str) or main not in LEVELS:
         return []
-    if main == "none" and thinking_enabled:
-        return []  # the dropped-level refusal already covers this main loop
     refusals: list[dict[str, Any]] = []
-    if thinking_enabled and main != "low":
+    # A dropped main loop (none with thinking on) is already refused as a drop;
+    # it still has a known level, so the role comparisons below still run.
+    if thinking_enabled and main not in ("low", "none"):
         refusals.append(_refusal(
             "main_loop_not_low",
             "the routine main loop must run at low effort (AC-001), not at another level",
             field="roles.main_loop",
         ))
-    refusals.extend(_literal_margin_refusals(roles, LEVELS.index(main)))
+    literal = {role: _literal_level(roles.get(role)) for role in (*ONE_LEVEL_ROLES, "auxiliary_security")}
+    refusals.extend(_margin_refusals(literal, LEVELS.index(main)))
     return refusals
 
 
-def _literal_margin_refusals(roles: dict[str, Any], main_index: int) -> list[dict[str, Any]]:
-    """One-level and margin rules for literal role levels against a literal main loop."""
+def _margin_refusals(levels: dict[str, str | None], main_index: int) -> list[dict[str, Any]]:
+    """One-level and margin rules for known role levels against a known main-loop level."""
     refusals: list[dict[str, Any]] = []
     for role in ONE_LEVEL_ROLES:
-        level = _literal_level(roles.get(role))
+        level = levels.get(role)
         if level is not None and LEVELS.index(level) != main_index + 1:
             refusals.append(_refusal(
                 "role_not_one_level_above",
                 f"role {role} must be exactly one level above the main loop",
                 field=f"roles.{role}",
             ))
-    auxiliary = _literal_level(roles.get("auxiliary_security"))
+    auxiliary = levels.get("auxiliary_security")
     if auxiliary is not None and LEVELS.index(auxiliary) <= main_index:
         refusals.append(_refusal(
             "auxiliary_not_above_main",
