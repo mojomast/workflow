@@ -157,11 +157,11 @@
   "notes": "Authored by the outside reviewer at the owner's request to build slices overnight; approval is the owner's own line. Origin: host review 6168656102 on workflow#203, non-blocking item 2. The RED is one tests-only commit directly on base 428674cb: 6edb22e6 on red/perf-p8-diagnostics-r3, adding tests/test_profile_readiness_diagnostics.py only. At the RED: 12 tests, 9 failed (AC-001 to AC-004), 3 passed (the AC-005 and AC-006 regression guards); the frozen P8 suite passes 20/20. It supersedes the r1 RED 3a511eba (no compression row for AC-003; host review on workflow#206) and the accidental duplicate b8f0975f on red/perf-p8-diagnostics-r2; neither is cited. Mutants run against a scratch prototype, all killed: the thinking flag still hidden by a bad global (AC-001), no form check when global or thinking is bad (AC-002, AC-004), no form check when main_loop is unresolved (AC-003), compression skipped when main_loop is unresolved (AC-003), any string accepted as a spec (AC-002 to AC-004), a relationship check run against an unresolved main loop (AC-005), background_review form not checked (AC-002). Full workflow suite with the r1 tests: base 1512 passed, prototype 1523 passed, 0 failed either side. docs/33-reasoning-profile.md may gain one sentence on reporting independent errors together; tests/test_docs_parity.py is assigned only for the slice's own registry entry (#199/#201/#203 precedent); CHANGELOG.md stays prohibited.",
   "review": {
     "status": "approved",
-    "approved_by": "PENDING \u2014 owner line not yet given",
-    "approved_at": "2026-12-04T05:41:45Z",
+    "approved_by": "Kyle: approved: perf-p8-diagnostics 491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335 (RED 6edb22e626140c434369c36ca5d962675c33b26e on red/perf-p8-diagnostics-r3).",
+    "approved_at": "2026-12-04T16:12:00Z",
     "contract_sha256": "491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335",
     "test_collection": {
-      "manifest_sha256": "a8679bbd21c3c0399acfaf8f368c66dfbb1bb63c2b643dd52951f62c1faea1e0",
+      "manifest_sha256": "13628a1d9625d3791b378ac3af8338a32d39a346adfbf6e14265a011c9baf163",
       "source_rev": "6edb22e626140c434369c36ca5d962675c33b26e",
       "collected": 32
     }
