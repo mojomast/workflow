@@ -1,0 +1,45 @@
+{
+ "branch": "feat/slop-lint-frozen-tests",
+ "contract_id": "slop-lint-frozen-tests",
+ "contract_sha256": "186a683c2bb6daab6f594d4a99a1d40cbd3620afdbbbf9f4dc3e0b6cd91d1da6",
+ "derived_from": {
+  "approved_at": "2026-12-04T19:24:10Z",
+  "approved_by": "Kyle: approved: slop-lint-frozen-tests 186a683c2bb6daab6f594d4a99a1d40cbd3620afdbbbf9f4dc3e0b6cd91d1da6 (RED 9b712975cd91a451dc63fb236d8c22ad30a41401 on red/slop-lint-frozen-tests).",
+  "contract": ".rizzstack/contracts/186a683c2bb6daab6f594d4a99a1d40cbd3620afdbbbf9f4dc3e0b6cd91d1da6.json"
+ },
+ "id": "slop-lint-frozen-tests",
+ "lease_version": "rizzstack.lease/1",
+ "review": {
+  "approved_at": "2026-12-04T19:24:10Z",
+  "approved_by": "Kyle: approved: slop-lint-frozen-tests 186a683c2bb6daab6f594d4a99a1d40cbd3620afdbbbf9f4dc3e0b6cd91d1da6 (RED 9b712975cd91a451dc63fb236d8c22ad30a41401 on red/slop-lint-frozen-tests).",
+  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "status": "frozen"
+ },
+ "scope": {
+  "assigned_files": [
+   "tools/slop-lint/slop_lint/cli.py",
+   "tools/slop-lint/README.md",
+   "tests/test_docs_parity.py"
+  ],
+  "prohibited": [
+   ".rizzstack/**",
+   ".github/**",
+   "CHANGELOG.md",
+   "tools/slop-lint/tests/**",
+   "slop-baseline.json",
+   "tools/slop-lint/slop_lint/engine.py",
+   "tools/slop-lint/slop_lint/rules.py",
+   "tools/slop-lint/slop_lint/baseline.py"
+  ],
+  "read_only": [
+   "pyproject.toml",
+   "tools/slop-lint/vendor-manifest.json"
+  ],
+  "test_files": [
+   "tests/test_slop_lint_frozen_tests.py"
+  ]
+ },
+ "slice": "SLOP-LINT-FROZEN-TESTS",
+ "source_rev": "9b712975cd91a451dc63fb236d8c22ad30a41401",
+ "verify_sha": "9b712975cd91a451dc63fb236d8c22ad30a41401"
+}

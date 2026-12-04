@@ -1,0 +1,181 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "A file named in any lease's scope.test_files under .rizzstack/leases/ of the run directory produces no complexity finding, and check exits 0 for a tree whose only finding is that one.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_a_lease_frozen_test_file_is_exempt_from_complexity"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "The exemption covers the complexity rule only: a frozen test file still reports every other rule (mutable-default-arg in the test) and fails check.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_other_rules_still_apply_to_a_frozen_test_file"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "Files no lease names are unchanged: an unleased test file still fails complexity next to an exempt one.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_an_unleased_test_file_still_fails_complexity"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "regression": true,
+      "statement": "A leased product file is not exempt, a tree without a leases directory exempts nothing, a malformed lease (not JSON, a non-object, a non-list or non-string test_files, a missing scope) exempts nothing, and a lease path that is absolute or contains '..' is ignored.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_a_leased_product_file_is_not_exempt",
+        "tests/test_slop_lint_frozen_tests.py::test_with_no_leases_directory_nothing_is_exempt",
+        "tests/test_slop_lint_frozen_tests.py::test_a_malformed_lease_exempts_nothing",
+        "tests/test_slop_lint_frozen_tests.py::test_a_lease_path_outside_the_tree_is_ignored"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "statement": "A baseline entry for a newly exempt file is reported as a stale entry, not a new finding, so check with --pass-on-unpruned exits 0.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_an_existing_baseline_entry_for_a_frozen_file_is_only_stale"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "regression": true,
+      "statement": "Run from the workflow repository root against its own baseline, slop-lint reports no complexity finding for any file a lease in the repository freezes.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_the_workflow_repository_leases_exempt_their_frozen_tests"
+      ],
+      "verification": "test"
+    }
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "slop-lint-frozen-tests",
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "slop_lint.cli.frozen_test_files",
+      "notes": "frozen_test_files(root=None) -> frozenset[str]: the union of scope.test_files across .rizzstack/leases/*.json under root (default the current directory), as clean relative POSIX paths; a file that is not JSON, not an object, or whose scope.test_files is not a list contributes nothing; an absolute path, a path with '..' or a backslash is dropped; no leases directory yields an empty set."
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "slop_lint.cli._scan",
+      "notes": "Drops a finding when its rule is in FROZEN_TEST_EXEMPT_RULES (exactly {'complexity'}) and its path is in frozen_test_files(); all other findings are unchanged, so check, baseline and prune see the same filtered set."
+    },
+    {
+      "change": "modify",
+      "kind": "file",
+      "name": "tools/slop-lint/README.md",
+      "notes": "Documents the exemption: which rule, which files, where leases are read from, and that the vendored copies in hyvv, bundlebees and uirizz pick it up through their existing vendor sync."
+    }
+  ],
+  "notes": "Owner decision 2026-12-04 (rizzstack#90 OR-0116): exempt RED test files in slop-lint instead of per-file baseline PRs or a prose-limited slop-baseline.json scope; the re-cut leases bundlebees#370 and workflow#209 are superseded by this contract. The RED is 9b712975 on red/slop-lint-frozen-tests, one tests-only commit on 15858b60: 15 tests, 4 fail at the RED (AC-001, AC-002, AC-003, AC-005) and 11 pass as regression guards (AC-004, AC-006). The vendored copies in hyvv, bundlebees and uirizz pick the change up through their existing vendor sync (scripts/vendor_slop_lint.py --refresh), one vendored-copy PR per repository after this lands; that is not part of this slice. Authored by the outside reviewer; it needs the owner's own line.",
+  "outcome": {
+    "observable_behavior": [
+      "a lease-frozen test file with a complexity finding no longer fails slop-lint",
+      "a lease-frozen test file still fails on swallowed-exception, mutable-default-arg and syntax-error",
+      "a test file no lease names, and any product file, still fail on complexity",
+      "a malformed lease or a path outside the tree exempts nothing",
+      "a baseline entry for a newly exempt file is reported stale, which --pass-on-unpruned tolerates"
+    ],
+    "summary": "A frozen RED test file is fixed by its contract and no slice may edit it, so a complexity finding in it cannot be refactored; until now each one needed a separate baseline PR that an independent reviewer could not verify from a one-line diff (bundlebees#364, #368). slop-lint now reads the leases under .rizzstack/leases/ in the directory it runs from and skips the complexity rule, and only that rule, for files named in any lease's scope.test_files. Every other rule still applies to those files, every other file is unchanged, malformed leases and paths outside the tree exempt nothing, and baseline entries for newly exempt files become stale rather than failing."
+  },
+  "risk": {
+    "blast_radius": "which complexity findings slop-lint reports; no other rule, no workflow, no gate",
+    "reasons": [
+      "slop-lint is a required check in five repositories; a wrong exemption would hide findings",
+      "the exemption trusts lease files, which only reviewed lease PRs can add"
+    ],
+    "tier": "medium"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/slop-lint/slop_lint/cli.py",
+      "tools/slop-lint/README.md",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      ".github/**",
+      "CHANGELOG.md",
+      "tools/slop-lint/tests/**",
+      "slop-baseline.json",
+      "tools/slop-lint/slop_lint/engine.py",
+      "tools/slop-lint/slop_lint/rules.py",
+      "tools/slop-lint/slop_lint/baseline.py"
+    ],
+    "read_only": [
+      "pyproject.toml",
+      "tools/slop-lint/vendor-manifest.json"
+    ],
+    "test_files": [
+      "tests/test_slop_lint_frozen_tests.py"
+    ]
+  },
+  "source_rev": "9b712975cd91a451dc63fb236d8c22ad30a41401",
+  "supersedes": [],
+  "targets": [
+    {
+      "base": "15858b607334158b688c7d4ee4efb5e93c8dfae8",
+      "red": "9b712975cd91a451dc63fb236d8c22ad30a41401",
+      "red_branch": "red/slop-lint-frozen-tests",
+      "repo": "mojomast/workflow"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "title": "slop-lint: lease-frozen RED test files are exempt from the complexity rule only",
+  "verification": {
+    "commands": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_slop_lint_frozen_tests.py",
+      "cd tools/slop-lint && python3 -m unittest discover -s tests -t .",
+      "PYTHONPATH=tools/slop-lint python3 -m slop_lint check . --baseline slop-baseline.json --pass-on-unpruned"
+    ],
+    "independent": true,
+    "integration": true
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "Kyle: approved: slop-lint-frozen-tests 186a683c2bb6daab6f594d4a99a1d40cbd3620afdbbbf9f4dc3e0b6cd91d1da6 (RED 9b712975cd91a451dc63fb236d8c22ad30a41401 on red/slop-lint-frozen-tests).",
+    "approved_at": "2026-12-04T19:24:10Z",
+    "contract_sha256": "186a683c2bb6daab6f594d4a99a1d40cbd3620afdbbbf9f4dc3e0b6cd91d1da6",
+    "test_collection": {
+      "manifest_sha256": "febdbdb2340278726a1ef98c9e581dbabc3a13b88be33c8ef25a44c241d95320",
+      "source_rev": "9b712975cd91a451dc63fb236d8c22ad30a41401",
+      "collected": 15
+    }
+  }
+}
