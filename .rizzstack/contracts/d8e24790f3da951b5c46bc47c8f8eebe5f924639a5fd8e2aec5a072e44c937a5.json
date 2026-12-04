@@ -1,0 +1,226 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "With --frozen-tests-from REV, a tests/**/test_*.py file named in scope.test_files of a lease committed at REV under .rizzstack/leases/ produces no complexity finding, and check exits 0 for a tree whose only finding is that one; nested test directories qualify.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_a_trusted_frozen_test_file_is_exempt_from_complexity",
+        "tests/test_slop_lint_frozen_tests.py::test_a_nested_frozen_test_file_is_exempt"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "The exemption covers the complexity rule only: a frozen test file still reports every other rule (mutable-default-arg in the test) and fails check.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_other_rules_still_apply_to_a_frozen_test_file"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "A test file no trusted lease names is unchanged: it still fails complexity next to an exempt one.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_an_unleased_test_file_still_fails_complexity"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "statement": "A file qualifies by its own path, whatever a lease calls it: a path that is not tests/**/test_*.py (a product file, test_*.py outside tests/, tests/helpers.py, tests/conftest.py, a root test_*.py) keeps its complexity finding even when a trusted lease names it.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_a_lease_cannot_exempt_a_file_outside_tests_test_py"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "regression": true,
+      "statement": "Without --frozen-tests-from nothing is exempt, even when a committed lease names the file.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_without_the_option_nothing_is_exempt"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "statement": "Lease data is trusted only as committed at REV: a well-formed lease that is only in the working tree, one committed after REV, and a working-tree edit widening a lease committed at REV exempt nothing; REV that does not resolve to a commit, a REV starting with '-', or a run outside a git repository is a usage error (exit 2) naming the option.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_a_working_tree_lease_is_not_trusted",
+        "tests/test_slop_lint_frozen_tests.py::test_a_lease_committed_after_the_trusted_revision_is_not_trusted",
+        "tests/test_slop_lint_frozen_tests.py::test_a_working_tree_edit_cannot_widen_a_trusted_lease",
+        "tests/test_slop_lint_frozen_tests.py::test_an_unresolvable_revision_is_a_usage_error",
+        "tests/test_slop_lint_frozen_tests.py::test_outside_a_git_repository_the_option_is_a_usage_error"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-007",
+      "statement": "A trusted lease contributes nothing at all when it is not JSON, not an object, has no scope, has a non-list test_files, or has any test_files entry that is not a canonical relative POSIX path string (a non-string, an absolute path, '..', a backslash, or a non-canonical form); one malformed lease does not cancel a good one.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_a_malformed_trusted_lease_exempts_nothing",
+        "tests/test_slop_lint_frozen_tests.py::test_a_malformed_lease_does_not_cancel_a_good_one"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-008",
+      "statement": "A baseline entry for a newly exempt file is reported as a stale entry, not a new finding, so check with --pass-on-unpruned exits 0.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_an_existing_baseline_entry_for_a_frozen_file_is_only_stale"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-009",
+      "statement": "Run from the workflow repository root with --frozen-tests-from HEAD against its own baseline, slop-lint reports no complexity finding for any file a lease committed at HEAD freezes.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_the_workflow_repository_leases_exempt_their_frozen_tests"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-010",
+      "statement": "The slop-lint CI job checks out full history and passes the revision the change merges into as --frozen-tests-from: the pull request base sha, the merge-group base sha, or the pushed-over sha; never the head.",
+      "tests": [
+        "tests/test_slop_lint_frozen_tests.py::test_ci_passes_the_merge_base_as_the_trusted_revision"
+      ],
+      "verification": "test"
+    }
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "slop-lint-frozen-tests",
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "slop_lint.cli.frozen_test_files",
+      "notes": "frozen_test_files(rev, root=None) -> frozenset[str]: resolves rev to a commit with git in root (default the current directory, which must be the repository root) and returns the union of scope.test_files across the .json files of .rizzstack/leases/ in that commit's tree, read with git, never from the working tree. A lease that is not JSON, not an object, has no scope, a non-list test_files, or any entry that is not a canonical relative POSIX path string contributes nothing. No leases tree at that commit yields an empty set. A rev that starts with '-' or does not resolve, or no git repository, raises UsageError naming --frozen-tests-from."
+    },
+    {
+      "change": "add",
+      "kind": "cli",
+      "name": "slop-lint check|baseline|prune --frozen-tests-from REV",
+      "notes": "Optional; absent means nothing is exempt (today's behaviour). Usage errors exit 2."
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "slop_lint.cli._scan",
+      "notes": "Drops a finding only when its rule is in FROZEN_TEST_EXEMPT_RULES (exactly {'complexity'}), its path matches tests/**/test_*.py (first part 'tests', name 'test_*.py'), and its path is in frozen_test_files(REV). All other findings are unchanged, so check, baseline and prune see the same filtered set."
+    },
+    {
+      "change": "modify",
+      "kind": "file",
+      "name": ".github/workflows/slop-lint.yml",
+      "notes": "Checkout with fetch-depth: 0, and pass --frozen-tests-from with github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before. No other step, trigger, permission or job changes."
+    },
+    {
+      "change": "modify",
+      "kind": "file",
+      "name": "tools/slop-lint/README.md",
+      "notes": "Documents the exemption: which rule, which paths qualify, that leases are read only from the named commit, how CI names it, and that the vendored copies in hyvv, bundlebees and uirizz need the same CI change to use it."
+    }
+  ],
+  "notes": "Owner decision 2026-12-04 (rizzstack#90 OR-0116): exempt RED test files in slop-lint. This revision replaces two earlier drafts that never landed on main (v1, approved in OR-0117, lease PR workflow#210; v2 3a96c712, lease PR workflow#211), so supersedes is empty: neither contract file exists on main. v2 answered host review 6195471290 on #210, and this revision answers 6196259399 on #211 (supersedes named a contract absent from main). The design is unchanged from v2: (1) AC-001 and AC-004 conflicted because lease membership alone decided; now the path must also be tests/**/test_*.py; (2) lease data was not required to be trusted; now only leases committed at the named revision count, CI names the merge base, and a working-tree or in-change lease is a tested non-exemption; a mixed-type test_files invalidates the whole lease. The RED is 2b65aeea on red/slop-lint-frozen-tests-r2, one tests-only commit on 15858b60: 30 tests, 29 fail at the RED and 1 passes as a regression guard (AC-005). A prototype implementation passes all 30 and the full suite. The vendored copies in hyvv, bundlebees and uirizz pick the module up through their vendor sync; each also needs the same two-line CI change in its own slop-lint workflow, one PR per repository after this lands; that is not part of this slice. Authored by the outside reviewer; it needs the owner's own line.",
+  "outcome": {
+    "observable_behavior": [
+      "with the merge base named, a tests/**/test_*.py file frozen by a lease on that base no longer fails slop-lint on complexity",
+      "a frozen test file still fails on swallowed-exception, mutable-default-arg and syntax-error",
+      "any file outside tests/**/test_*.py, and any test file no base lease names, still fails on complexity",
+      "a lease added or widened by the change under review exempts nothing",
+      "a malformed lease exempts nothing; an unresolvable base is a usage error",
+      "a baseline entry for a newly exempt file is reported stale, which --pass-on-unpruned tolerates"
+    ],
+    "summary": "A frozen RED test file is fixed by its contract and no slice may edit it, so a complexity finding in it cannot be refactored; until now each one needed a separate baseline PR. slop-lint gains --frozen-tests-from REV: it reads the leases committed at REV (never the working tree) and skips the complexity rule, and only that rule, for tests/**/test_*.py files they name. CI passes the base the change merges into, so only leases already merged through a reviewed lease PR count. v2 answers host review 6195471290 on workflow#210: qualification is by path, not by lease, and lease data must be trusted."
+  },
+  "risk": {
+    "blast_radius": "which complexity findings the slop-lint check reports, and the slop-lint CI job's checkout depth and arguments; no other rule, job or gate",
+    "reasons": [
+      "slop-lint is a required check; a wrong exemption would hide findings",
+      "the exemption trusts only lease files committed on the base a change merges into, which only reviewed lease PRs can put there",
+      "the slice edits a required check's workflow file, which is why this contract needs the owner's own line"
+    ],
+    "tier": "medium"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/slop-lint/slop_lint/cli.py",
+      "tools/slop-lint/README.md",
+      ".github/workflows/slop-lint.yml",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      ".github/scripts/**",
+      ".github/CODEOWNERS",
+      ".github/workflows/ci.yml",
+      ".github/workflows/pr-summary-build.yml",
+      ".github/workflows/pr-summary-comment.yml",
+      ".github/workflows/rails-acceptance.yml",
+      ".github/workflows/rails-evidence-pr.yml",
+      ".github/workflows/review-rerun.yml",
+      "CHANGELOG.md",
+      "tools/slop-lint/tests/**",
+      "slop-baseline.json",
+      "tools/slop-lint/slop_lint/engine.py",
+      "tools/slop-lint/slop_lint/rules.py",
+      "tools/slop-lint/slop_lint/baseline.py"
+    ],
+    "read_only": [
+      "pyproject.toml",
+      "tools/slop-lint/vendor-manifest.json"
+    ],
+    "test_files": [
+      "tests/test_slop_lint_frozen_tests.py"
+    ]
+  },
+  "source_rev": "2b65aeea56737a41aba08f84ba97e766700e4534",
+  "supersedes": [],
+  "targets": [
+    {
+      "base": "15858b607334158b688c7d4ee4efb5e93c8dfae8",
+      "red": "2b65aeea56737a41aba08f84ba97e766700e4534",
+      "red_branch": "red/slop-lint-frozen-tests-r2",
+      "repo": "mojomast/workflow"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "title": "slop-lint: trusted, lease-frozen tests/**/test_*.py files are exempt from the complexity rule only (v2)",
+  "verification": {
+    "commands": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_slop_lint_frozen_tests.py",
+      "cd tools/slop-lint && python3 -m unittest discover -s tests -t .",
+      "PYTHONPATH=tools/slop-lint python3 -m slop_lint check . --baseline slop-baseline.json --pass-on-unpruned --frozen-tests-from HEAD"
+    ],
+    "independent": true,
+    "integration": true
+  }
+}
