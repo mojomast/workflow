@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from slop_lint import baseline, engine
 
 SKIP_DIRS = frozenset({"node_modules", "__pycache__", "venv", ".venv"})
 SOURCE_SUFFIX = ".py"
+LEASES_TREE = ".rizzstack/leases"
+# The one rule a frozen test file is exempt from. A frozen RED test is fixed by
+# its contract and no slice may edit it, so its complexity cannot be refactored;
+# every other rule still applies to it.
+FROZEN_TEST_EXEMPT_RULES = frozenset({"complexity"})
+FROZEN_OPTION = "--frozen-tests-from"
 
 
 class UsageError(Exception):
@@ -30,15 +38,27 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="do not fail when the baseline allows more findings than now occur",
     )
+    _add_frozen_option(check)
 
     write = commands.add_parser("baseline", help="write a baseline from the current tree")
     write.add_argument("paths", nargs="+", metavar="PATH")
     write.add_argument("--write", required=True, metavar="FILE")
+    _add_frozen_option(write)
 
     prune = commands.add_parser("prune", help="drop stale baseline counts without raising any")
     prune.add_argument("paths", nargs="+", metavar="PATH")
     prune.add_argument("--baseline", required=True, metavar="FILE")
+    _add_frozen_option(prune)
     return parser
+
+
+def _add_frozen_option(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        FROZEN_OPTION,
+        dest="frozen_from",
+        metavar="REV",
+        help="skip the complexity rule for tests/**/test_*.py files that a lease committed at REV freezes",
+    )
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -103,10 +123,70 @@ def _read(path: Path) -> str:
     return text
 
 
-def _scan(paths: list[str]) -> list:
+def _git(root: Path, *args: str) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", "-C", os.fspath(root), *args], capture_output=True, text=True, timeout=60
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def _clean_relative(value) -> str | None:
+    """A lease entry as a canonical relative POSIX path, or None."""
+    if not isinstance(value, str) or not value or "\\" in value:
+        return None
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or path.as_posix() != value:
+        return None
+    return value
+
+
+def _lease_test_files(text: str | None) -> list[str]:
+    """Every scope.test_files entry of one lease, or nothing if any part is malformed."""
+    try:
+        body = json.loads(text or "")
+    except ValueError:
+        return []
+    scope = body.get("scope") if isinstance(body, dict) else None
+    files = scope.get("test_files") if isinstance(scope, dict) else None
+    if not isinstance(files, list):
+        return []
+    cleaned = [_clean_relative(item) for item in files]
+    return [] if None in cleaned else cleaned
+
+
+def frozen_test_files(rev: str, root: Path | None = None) -> frozenset[str]:
+    """Test files frozen by the leases committed at ``rev`` (run from the repository root)."""
+    root = root or Path.cwd()
+    commit = None if rev.startswith("-") else _git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
+    if not commit:
+        raise UsageError(f"{FROZEN_OPTION}: cannot resolve {rev!r} to a commit in a git repository")
+    commit = commit.strip()
+    listing = _git(root, "ls-tree", "-z", "--name-only", f"{commit}:{LEASES_TREE}") or ""
+    found: set[str] = set()
+    for name in sorted(filter(None, listing.split("\0"))):
+        if name.endswith(".json"):
+            found.update(_lease_test_files(_git(root, "show", f"{commit}:{LEASES_TREE}/{name}")))
+    return frozenset(found)
+
+
+def _is_test_file(path: str) -> bool:
+    parts = PurePosixPath(path).parts
+    return len(parts) >= 2 and parts[0] == "tests" and parts[-1].startswith("test_") and parts[-1].endswith(".py")
+
+
+def _exempt(finding, frozen: frozenset[str]) -> bool:
+    return finding.rule in FROZEN_TEST_EXEMPT_RULES and finding.path in frozen and _is_test_file(finding.path)
+
+
+def _scan(paths: list[str], frozen_from: str | None = None) -> list:
+    frozen = frozen_test_files(frozen_from) if frozen_from is not None else frozenset()
     findings = []
     for path in _collect(paths):
-        findings.extend(engine.scan_source(_read(path), _relative(path)))
+        scanned = engine.scan_source(_read(path), _relative(path))
+        findings.extend(finding for finding in scanned if not _exempt(finding, frozen))
     findings.sort(key=lambda finding: (finding.path, finding.line, finding.rule, finding.message))
     return findings
 
@@ -118,7 +198,7 @@ def _check(args: argparse.Namespace) -> int:
         print(f"slop-lint: error: {exc}", file=sys.stderr)
         return 2
 
-    findings = _scan(args.paths)
+    findings = _scan(args.paths, args.frozen_from)
     current = baseline.counts(findings)
     result = baseline.compare(current, allowed)
     _print_new(findings, result)
@@ -155,7 +235,7 @@ def _print_new(findings: list, result) -> None:
 
 
 def _write_baseline(args: argparse.Namespace) -> int:
-    findings = _scan(args.paths)
+    findings = _scan(args.paths, args.frozen_from)
     try:
         baseline.dump(baseline.counts(findings), args.write)
     except baseline.BaselineError as exc:
@@ -171,7 +251,7 @@ def _prune(args: argparse.Namespace) -> int:
         print(f"slop-lint: error: {exc}", file=sys.stderr)
         return 2
 
-    current = baseline.counts(_scan(args.paths))
+    current = baseline.counts(_scan(args.paths, args.frozen_from))
     pruned: dict[str, dict[str, int]] = {}
     for path in sorted(allowed):
         for rule in sorted(allowed[path]):
