@@ -1,0 +1,53 @@
+{
+  "branch": "feat/slop-lint-frozen-tests-v2",
+  "contract_id": "slop-lint-frozen-tests",
+  "contract_sha256": "3a96c71279584dfe3449c15ac08db8b909c4ac220cdff08771f958ab026797a1",
+  "derived_from": {
+    "approved_at": "2026-12-04T20:21:08Z",
+    "approved_by": "Kyle: approved: slop-lint-frozen-tests 3a96c71279584dfe3449c15ac08db8b909c4ac220cdff08771f958ab026797a1 (RED 2b65aeea56737a41aba08f84ba97e766700e4534 on red/slop-lint-frozen-tests-r2).",
+    "contract": ".rizzstack/contracts/3a96c71279584dfe3449c15ac08db8b909c4ac220cdff08771f958ab026797a1.json"
+  },
+  "id": "slop-lint-frozen-tests",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-04T20:21:08Z",
+    "approved_by": "Kyle: approved: slop-lint-frozen-tests 3a96c71279584dfe3449c15ac08db8b909c4ac220cdff08771f958ab026797a1 (RED 2b65aeea56737a41aba08f84ba97e766700e4534 on red/slop-lint-frozen-tests-r2).",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/slop-lint/slop_lint/cli.py",
+      "tools/slop-lint/README.md",
+      ".github/workflows/slop-lint.yml",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      ".github/scripts/**",
+      ".github/CODEOWNERS",
+      ".github/workflows/ci.yml",
+      ".github/workflows/pr-summary-build.yml",
+      ".github/workflows/pr-summary-comment.yml",
+      ".github/workflows/rails-acceptance.yml",
+      ".github/workflows/rails-evidence-pr.yml",
+      ".github/workflows/review-rerun.yml",
+      "CHANGELOG.md",
+      "tools/slop-lint/tests/**",
+      "slop-baseline.json",
+      "tools/slop-lint/slop_lint/engine.py",
+      "tools/slop-lint/slop_lint/rules.py",
+      "tools/slop-lint/slop_lint/baseline.py"
+    ],
+    "read_only": [
+      "pyproject.toml",
+      "tools/slop-lint/vendor-manifest.json"
+    ],
+    "test_files": [
+      "tests/test_slop_lint_frozen_tests.py"
+    ]
+  },
+  "slice": "SLOP-LINT-FROZEN-TESTS",
+  "source_rev": "2b65aeea56737a41aba08f84ba97e766700e4534",
+  "verify_sha": "2b65aeea56737a41aba08f84ba97e766700e4534"
+}
