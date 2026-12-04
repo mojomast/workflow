@@ -57,6 +57,12 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    211: (
+        "lease landing: registers the frozen slop-lint-frozen-tests contract "
+        "3a96c712 v2 (RED 2b65aeea on red/slop-lint-frozen-tests-r2, 30 "
+        "collected ids) and its lease under the owner's own OR-0120 line, plus "
+        "this registry exclusion — two `.rizzstack/**` paths and this file only"
+    ),
     207: (
         "perf-p8-diagnostics slice: tools/profile_readiness.py reports every "
         "independent field error in one check, for the frozen contract 491f5d8e "
