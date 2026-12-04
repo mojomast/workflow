@@ -423,19 +423,76 @@ def _resolved_levels(
     return levels, refusals
 
 
+def _literal_relationship_refusals(
+    roles: dict[str, Any], thinking_enabled: bool | None
+) -> list[dict[str, Any]]:
+    """Relationship checks whose inputs are literal levels, needing no global level.
+
+    Used when effort.global is unavailable: a literal main_loop level still
+    decides main_loop_not_low (when thinking is known) and, against literal
+    approval, compression and auxiliary levels, the one-level and margin rules.
+    Specs that need the global level ("global", "+N") are deferred.
+    """
+    main = roles.get("main_loop", "global")
+    if not isinstance(main, str) or main not in LEVELS:
+        return []
+    if main == "none" and thinking_enabled:
+        return []  # the dropped-level refusal already covers this main loop
+    refusals: list[dict[str, Any]] = []
+    if thinking_enabled and main != "low":
+        refusals.append(_refusal(
+            "main_loop_not_low",
+            "the routine main loop must run at low effort (AC-001), not at another level",
+            field="roles.main_loop",
+        ))
+    refusals.extend(_literal_margin_refusals(roles, LEVELS.index(main)))
+    return refusals
+
+
+def _literal_margin_refusals(roles: dict[str, Any], main_index: int) -> list[dict[str, Any]]:
+    """One-level and margin rules for literal role levels against a literal main loop."""
+    refusals: list[dict[str, Any]] = []
+    for role in ONE_LEVEL_ROLES:
+        level = _literal_level(roles.get(role))
+        if level is not None and LEVELS.index(level) != main_index + 1:
+            refusals.append(_refusal(
+                "role_not_one_level_above",
+                f"role {role} must be exactly one level above the main loop",
+                field=f"roles.{role}",
+            ))
+    auxiliary = _literal_level(roles.get("auxiliary_security"))
+    if auxiliary is not None and LEVELS.index(auxiliary) <= main_index:
+        refusals.append(_refusal(
+            "auxiliary_not_above_main",
+            "auxiliary_security must keep a margin above the main loop",
+            field="roles.auxiliary_security",
+        ))
+    return refusals
+
+
+def _literal_level(spec: Any) -> str | None:
+    return spec if isinstance(spec, str) and spec in LEVELS else None
+
+
 def _resolve_levels(config: dict[str, Any]) -> tuple[dict[str, str] | None, list[dict[str, Any]]]:
     global_level, thinking_enabled, context_refusals = _global_context(config)
     roles, role_refusals = _roles_mapping(config)
     refusals = role_refusals + context_refusals
-    if global_level is None or thinking_enabled is None:
-        refusals.extend(_partial_role_refusals(roles, global_level, thinking_enabled))
+    if global_level is None:
+        refusals.extend(_partial_role_refusals(roles, None, thinking_enabled))
+        refusals.extend(_literal_relationship_refusals(roles, thinking_enabled))
         return None, refusals
 
     # The documented relationships are checked the same way whether or not
     # thinking is enabled; a disabled profile still may not be contradictory
     # (AC-002 refuses "+2" rather than letting the disabled return hide it).
+    # An invalid thinking flag hides only the rules that need it (a dropped
+    # level, a low main loop); every relationship between resolved levels is
+    # still checked against the known global level.
     levels, level_refusals = _resolved_levels(roles, global_level, thinking_enabled)
     refusals.extend(level_refusals)
+    if thinking_enabled is None:
+        return None, refusals
     if not thinking_enabled:
         return {role: DISABLED for role in ROLE_ORDER}, refusals
     return levels, refusals
