@@ -57,6 +57,13 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    207: (
+        "perf-p8-diagnostics slice: tools/profile_readiness.py reports every "
+        "independent field error in one check, for the frozen contract 491f5d8e "
+        "(RED r3 6edb22e6), plus one docs/33 paragraph. The frozen slice "
+        "prohibits CHANGELOG.md, so this PR carries its own exclusion (the "
+        "#203/#205 precedent)"
+    ),
     206: (
         "lease landing: registers the frozen perf-p8-diagnostics contract "
         "491f5d8e (RED r3 6edb22e6, compression row for AC-003) and its lease "
