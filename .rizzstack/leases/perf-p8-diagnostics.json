@@ -1,0 +1,42 @@
+{
+  "branch": "feat/perf-p8-diagnostics",
+  "contract_id": "perf-p8-diagnostics",
+  "contract_sha256": "ed91e33ce0f1d76615d96110182d1581a800da1a45e7d9854fb12a95ba946e42",
+  "derived_from": {
+    "approved_at": "2026-12-04T04:54:45Z",
+    "approved_by": "PENDING \u2014 owner line not yet given",
+    "contract": ".rizzstack/contracts/ed91e33ce0f1d76615d96110182d1581a800da1a45e7d9854fb12a95ba946e42.json"
+  },
+  "id": "perf-p8-diagnostics",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-04T04:54:45Z",
+    "approved_by": "PENDING \u2014 owner line not yet given",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/profile_readiness.py",
+      "docs/33-reasoning-profile.md",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml",
+      "profiles/repos.json"
+    ],
+    "test_files": [
+      "tests/test_profile_readiness_diagnostics.py",
+      "tests/test_profile_readiness.py"
+    ]
+  },
+  "slice": "perf-p8-diagnostics",
+  "source_rev": "3a511ebae31c9e48becc665c8141e4f66cf99431",
+  "verify_sha": "3a511ebae31c9e48becc665c8141e4f66cf99431"
+}

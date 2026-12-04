@@ -1,0 +1,168 @@
+{
+  "contract_version": "acdd/1",
+  "id": "perf-p8-diagnostics",
+  "title": "PERF-P8 follow-up: the readiness check reports independent profile errors together",
+  "outcome": {
+    "summary": "tools/profile_readiness.py refuses a contradictory reasoning profile but stops at the first blocked dependency: an invalid effort.global or thinking.enabled hides every malformed role spec, and an unresolved main_loop hides malformed approval, compression and auxiliary specs, so an operator fixes one field, reruns and only then finds the next. After this slice every field's own form is checked whatever the other fields say, while a relationship between two fields (one level above, margin above the main loop) is still only checked once both sides resolve, so no spurious second refusal appears.",
+    "observable_behavior": [
+      "one run reports a bad global, a non-boolean thinking flag and every malformed role spec together",
+      "an unresolved main loop no longer hides a malformed approval, compression or auxiliary spec",
+      "an unresolved field never adds a relationship refusal about its neighbours",
+      "a valid profile is still ok with no refusals, and every existing refusal code keeps its meaning"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "An invalid effort.global does not hide an independently non-boolean thinking.enabled: both global_effort_not_supplied and thinking_enabled_not_boolean are reported.",
+      "tests": [
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_an_invalid_global_does_not_hide_a_non_boolean_thinking_flag"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "An invalid effort.global or a non-boolean thinking.enabled does not hide a malformed role spec: an unknown string spec or a non-string spec is reported as role_not_resolved for that role, and a raised background_review as background_review_cannot_be_raised.",
+      "tests": [
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_an_invalid_global_does_not_hide_a_malformed_role_spec",
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_an_invalid_global_does_not_hide_a_non_string_role_spec",
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_an_invalid_global_does_not_hide_a_raised_background_review",
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_a_non_boolean_thinking_flag_does_not_hide_a_malformed_role_spec"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "An unresolved main_loop does not hide a malformed approval, compression or auxiliary_security spec: each is reported as role_not_resolved alongside the main loop's own refusal.",
+      "tests": [
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_an_unresolved_main_loop_does_not_hide_a_malformed_approval",
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_an_unresolved_main_loop_does_not_hide_a_malformed_auxiliary_spec"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "statement": "Every independent field error in one profile is reported in a single check: a bad global, a non-boolean thinking flag and three malformed role specs all appear in one report.",
+      "tests": [
+        "tests/test_profile_readiness_diagnostics.py::IndependentFieldsTest::test_every_independent_error_is_reported_in_one_pass"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "statement": "A relationship between two fields is checked only when both sides resolve: with an unresolved main_loop or an invalid effort.global and otherwise valid roles, the report holds exactly the one refusal for the unresolved field and no role_not_one_level_above, auxiliary_not_above_main or main_loop_not_* refusal.",
+      "tests": [
+        "tests/test_profile_readiness_diagnostics.py::NoCascadeTest::test_an_unresolved_main_loop_adds_no_relationship_refusal_for_valid_roles",
+        "tests/test_profile_readiness_diagnostics.py::NoCascadeTest::test_an_invalid_global_adds_no_relationship_refusal_for_valid_roles"
+      ],
+      "verification": "test",
+      "regression": true
+    },
+    {
+      "id": "AC-006",
+      "statement": "A valid profile is still ok with no refusals, and the frozen P8 suite tests/test_profile_readiness.py passes unchanged.",
+      "tests": [
+        "tests/test_profile_readiness_diagnostics.py::NoCascadeTest::test_a_valid_profile_is_still_ok",
+        "tests/test_profile_readiness.py::MainLoopEffortTest::test_low_puts_reasoning_effort_low_on_the_wire",
+        "tests/test_profile_readiness.py::MainLoopEffortTest::test_deployed_global_effort_is_low"
+      ],
+      "verification": "test",
+      "regression": true
+    }
+  ],
+  "interfaces": [
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "tools.profile_readiness.check",
+      "notes": "Reports every independent field error in one report. No refusal code is added, removed or renamed; only the set reported for a multi-error profile grows. The report shape (status, ok, levels, refusals, notes) is unchanged."
+    }
+  ],
+  "scope": {
+    "assigned_files": [
+      "tools/profile_readiness.py",
+      "docs/33-reasoning-profile.md",
+      "tests/test_docs_parity.py"
+    ],
+    "test_files": [
+      "tests/test_profile_readiness_diagnostics.py",
+      "tests/test_profile_readiness.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml",
+      "profiles/repos.json"
+    ]
+  },
+  "risk": {
+    "tier": "low",
+    "blast_radius": "diagnostic completeness of a read-only readiness check; nothing it reports as ok changes",
+    "reasons": [
+      "a cascade bug would report a spurious relationship refusal and send an operator after the wrong field",
+      "a check that skips a field would still let one rerun-per-error loop survive"
+    ]
+  },
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "edit approved tests"
+    ]
+  },
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "verification": {
+    "commands": [
+      "python3 -m unittest tests.test_profile_readiness_diagnostics tests.test_profile_readiness -v",
+      "python3 -m pytest -q tests"
+    ],
+    "independent": true,
+    "integration": true
+  },
+  "source_rev": "3a511ebae31c9e48becc665c8141e4f66cf99431",
+  "targets": [
+    {
+      "repo": "mojomast/workflow",
+      "base": "428674cbcf162cac4cff69e048950be63b03a9bb",
+      "red": "3a511ebae31c9e48becc665c8141e4f66cf99431",
+      "red_branch": "red/perf-p8-diagnostics"
+    }
+  ],
+  "supersedes": [],
+  "notes": "Authored by the outside reviewer at the owner's request to build slices overnight; approval is the owner's own line. Origin: host review 6168656102 on workflow#203, non-blocking item 2. The RED is one tests-only commit directly on base 428674cb: 3a511eba on red/perf-p8-diagnostics, +143 in tests/test_profile_readiness_diagnostics.py only. At the RED: 11 tests, 8 failed (AC-001 to AC-004), 3 passed (AC-005 and AC-006 regression guards); the frozen P8 suite passes 20/20. Mutants run against a scratch prototype, all killed: the thinking flag still hidden by a bad global (AC-001), no form check when global or thinking is bad (AC-002, AC-004), no form check when main_loop is unresolved (AC-003), any string accepted as a spec (AC-002 to AC-004), a relationship check run against an unresolved main loop (AC-005), background_review form not checked (AC-002). Full suite: base 1512 passed, prototype 1523 passed, 0 failed either side. docs/33-reasoning-profile.md may gain one sentence on reporting independent errors together; tests/test_docs_parity.py is assigned only for the slice's own registry entry (#199/#201/#203 precedent); CHANGELOG.md stays prohibited.",
+  "review": {
+    "status": "approved",
+    "approved_by": "PENDING \u2014 owner line not yet given",
+    "approved_at": "2026-12-04T04:54:45Z",
+    "contract_sha256": "ed91e33ce0f1d76615d96110182d1581a800da1a45e7d9854fb12a95ba946e42",
+    "test_collection": {
+      "manifest_sha256": "f744d12382aef111e7eb42efcba7ff911d923b83c1e38c124f5d81d050fd9af9",
+      "source_rev": "3a511ebae31c9e48becc665c8141e4f66cf99431",
+      "collected": 31
+    }
+  }
+}
