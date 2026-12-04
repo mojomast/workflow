@@ -1,0 +1,53 @@
+{
+  "branch": "feat/slop-lint-frozen-tests-v3",
+  "contract_id": "slop-lint-frozen-tests",
+  "contract_sha256": "d8e24790f3da951b5c46bc47c8f8eebe5f924639a5fd8e2aec5a072e44c937a5",
+  "derived_from": {
+    "approved_at": "2026-12-04T21:59:38Z",
+    "approved_by": "Kyle: approved: slop-lint-frozen-tests d8e24790f3da951b5c46bc47c8f8eebe5f924639a5fd8e2aec5a072e44c937a5 (RED 2b65aeea56737a41aba08f84ba97e766700e4534 on red/slop-lint-frozen-tests-r2).",
+    "contract": ".rizzstack/contracts/d8e24790f3da951b5c46bc47c8f8eebe5f924639a5fd8e2aec5a072e44c937a5.json"
+  },
+  "id": "slop-lint-frozen-tests",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-04T21:59:38Z",
+    "approved_by": "Kyle: approved: slop-lint-frozen-tests d8e24790f3da951b5c46bc47c8f8eebe5f924639a5fd8e2aec5a072e44c937a5 (RED 2b65aeea56737a41aba08f84ba97e766700e4534 on red/slop-lint-frozen-tests-r2).",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope. v3 lease file name carries the -v3 suffix so the lease PR branch and the slice branch are distinct names.",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/slop-lint/slop_lint/cli.py",
+      "tools/slop-lint/README.md",
+      ".github/workflows/slop-lint.yml",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      ".github/scripts/**",
+      ".github/CODEOWNERS",
+      ".github/workflows/ci.yml",
+      ".github/workflows/pr-summary-build.yml",
+      ".github/workflows/pr-summary-comment.yml",
+      ".github/workflows/rails-acceptance.yml",
+      ".github/workflows/rails-evidence-pr.yml",
+      ".github/workflows/review-rerun.yml",
+      "CHANGELOG.md",
+      "tools/slop-lint/tests/**",
+      "slop-baseline.json",
+      "tools/slop-lint/slop_lint/engine.py",
+      "tools/slop-lint/slop_lint/rules.py",
+      "tools/slop-lint/slop_lint/baseline.py"
+    ],
+    "read_only": [
+      "pyproject.toml",
+      "tools/slop-lint/vendor-manifest.json"
+    ],
+    "test_files": [
+      "tests/test_slop_lint_frozen_tests.py"
+    ]
+  },
+  "slice": "SLOP-LINT-FROZEN-TESTS",
+  "source_rev": "2b65aeea56737a41aba08f84ba97e766700e4534",
+  "verify_sha": "2b65aeea56737a41aba08f84ba97e766700e4534"
+}
