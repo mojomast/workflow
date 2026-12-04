@@ -57,6 +57,15 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    209: (
+        "lease re-point: registers the re-cut ledger-watch contract 8e63826c "
+        "(the owner's OR-0112 decision adds slop-baseline.json to "
+        "scope.assigned_files, limited to entries for this contract's own "
+        "scope.test_files) and re-points the .rizzstack/leases/ledger-watch.json "
+        "contract_sha256, approval mirrors and scope, plus this registry "
+        "exclusion. Metadata only — the .rizzstack/** contract and lease paths "
+        "and this file, no product or changelog surface"
+    ),
     206: (
         "lease landing: registers the frozen perf-p8-diagnostics contract "
         "491f5d8e (RED r3 6edb22e6, compression row for AC-003) and its lease "
