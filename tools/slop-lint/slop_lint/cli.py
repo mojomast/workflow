@@ -123,19 +123,28 @@ def _read(path: Path) -> str:
     return text
 
 
-def _git(root: Path, *args: str) -> str | None:
+def _git(root: Path, *args: str) -> bytes | None:
+    """Run git and return its raw stdout, or None if git could not run or failed."""
     try:
-        result = subprocess.run(
-            ["git", "-C", os.fspath(root), *args], capture_output=True, text=True, timeout=60
-        )
+        result = subprocess.run(["git", "-C", os.fspath(root), *args], capture_output=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
     return result.stdout if result.returncode == 0 else None
 
 
+def _git_required(root: Path, *args: str) -> bytes:
+    """Run git; any failure is a usage error, never an empty answer (fail closed)."""
+    out = _git(root, *args)
+    if out is None:
+        raise UsageError(f"{FROZEN_OPTION}: git {' '.join(args[:2])} failed; lease data could not be read")
+    return out
+
+
 def _clean_relative(value) -> str | None:
     """A lease entry as a canonical relative POSIX path, or None."""
     if not isinstance(value, str) or not value or "\\" in value:
+        return None
+    if any(ord(ch) < 0x20 or ch == "\x7f" for ch in value):
         return None
     path = PurePosixPath(value)
     if path.is_absolute() or ".." in path.parts or path.as_posix() != value:
@@ -143,11 +152,12 @@ def _clean_relative(value) -> str | None:
     return value
 
 
-def _lease_test_files(text: str | None) -> list[str]:
+def _lease_test_files(raw: bytes | str | None) -> list[str]:
     """Every scope.test_files entry of one lease, or nothing if any part is malformed."""
     try:
-        body = json.loads(text or "")
-    except ValueError:
+        text = raw.decode("utf-8") if isinstance(raw, bytes) else (raw or "")
+        body = json.loads(text)
+    except (UnicodeDecodeError, ValueError):
         return []
     scope = body.get("scope") if isinstance(body, dict) else None
     files = scope.get("test_files") if isinstance(scope, dict) else None
@@ -157,18 +167,41 @@ def _lease_test_files(text: str | None) -> list[str]:
     return [] if None in cleaned else cleaned
 
 
+def _require_repository_root(root: Path) -> None:
+    """Lease paths are repository-relative, so findings must be too: run from the top level."""
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if top is None:
+        raise UsageError(f"{FROZEN_OPTION}: not inside a git repository")
+    if os.path.realpath(top.decode("utf-8", "replace").strip()) != os.path.realpath(os.fspath(root)):
+        raise UsageError(f"{FROZEN_OPTION}: run slop-lint from the repository root")
+
+
 def frozen_test_files(rev: str, root: Path | None = None) -> frozenset[str]:
-    """Test files frozen by the leases committed at ``rev`` (run from the repository root)."""
+    """Test files frozen by the leases committed at ``rev``.
+
+    Must run from the repository root. Any git failure while reading lease data is a usage
+    error; only a leases directory that is confirmed absent at ``rev`` yields an empty set.
+    """
     root = root or Path.cwd()
     commit = None if rev.startswith("-") else _git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
     if not commit:
         raise UsageError(f"{FROZEN_OPTION}: cannot resolve {rev!r} to a commit in a git repository")
-    commit = commit.strip()
-    listing = _git(root, "ls-tree", "-z", "--name-only", f"{commit}:{LEASES_TREE}") or ""
+    _require_repository_root(root)
+    commit_sha = commit.decode("ascii", "replace").strip()
+    entry = _git_required(root, "ls-tree", "-z", "--full-tree", commit_sha, "--", LEASES_TREE)
+    if not entry:
+        return frozenset()
+    meta = entry.split(b"\t", 1)[0].split()
+    if len(meta) != 3 or meta[1] != b"tree":
+        return frozenset()
+    listing = _git_required(root, "ls-tree", "-z", meta[2].decode("ascii"))
     found: set[str] = set()
-    for name in sorted(filter(None, listing.split("\0"))):
-        if name.endswith(".json"):
-            found.update(_lease_test_files(_git(root, "show", f"{commit}:{LEASES_TREE}/{name}")))
+    for item in filter(None, listing.split(b"\0")):
+        info, _, name = item.partition(b"\t")
+        kind, sha = info.split()[1:3]
+        if kind != b"blob" or not name.endswith(b".json"):
+            continue
+        found.update(_lease_test_files(_git_required(root, "cat-file", "blob", sha.decode("ascii"))))
     return frozenset(found)
 
 
