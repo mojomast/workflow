@@ -57,6 +57,63 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    206: (
+        "lease landing: registers the frozen perf-p8-diagnostics contract "
+        "491f5d8e (RED r3 6edb22e6, compression row for AC-003) and its lease "
+        "(approval placeholder pending the owner's line), plus this registry "
+        "exclusion — two `.rizzstack/**` paths and this file only"
+    ),
+    205: (
+        "PERF-P9 warm latency: adds tools/warm_latency.py and "
+        "docs/34-warm-latency.md for the frozen perf-p9-warm-latency "
+        "contract at f67de25a, plus the one README chapter-index row. The frozen "
+        "slice prohibits CHANGELOG.md, so this PR carries its own exclusion (the "
+        "#199/#201/#203 precedent) and merging it leaves main green"
+    ),
+    204: (
+        "lease landing: registers the approved perf-p9-warm-latency r3 contract "
+        "f67de25a, replacing the abandoned fe2a2977 file, and moves the lease to it, "
+        "plus this registry exclusion (one new and one removed "
+        "`.rizzstack/contracts/**` path, the `.rizzstack/leases/**` lease and this file only). "
+        "Metadata only, no product or changelog surface, and it carries its own exclusion "
+        "so merging it leaves main green"
+    ),
+    203: (
+        "PERF-P8 reasoning profile: adds tools/profile_readiness.py and "
+        "docs/33-reasoning-profile.md for the frozen perf-p8-reasoning-profile "
+        "contract at d50f39eb, plus the one README chapter-index row and the "
+        "docs/profiles.md reasoning section. The frozen slice prohibits CHANGELOG.md, "
+        "so this PR carries its own exclusion (the #199/#201 precedent) and merging "
+        "it leaves main green"
+    ),
+    202: (
+        "lease landing: registers the approved perf-p8-reasoning-profile r3 contract "
+        "d50f39eb and moves the lease to it, plus this registry exclusion (one new "
+        "`.rizzstack/contracts/**` path, the `.rizzstack/leases/**` lease and this file only). "
+        "Metadata only, no product or changelog surface, and it carries its own exclusion "
+        "so merging it leaves main green"
+    ),
+    201: (
+        "lease landing: registers the approved perf-p8-reasoning-profile contract "
+        "9d662381 and its lease, plus this registry exclusion (two `.rizzstack/**` paths "
+        "and this file only). Metadata only, no product or changelog surface, and it "
+        "carries its own exclusion so merging it leaves main green"
+    ),
+    200: (
+        "lease landing: adds the approved G1 r5 gate-authority-vendor contract 4c361fda and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
+    199: (
+        "lease landing: adds the approved OBS-CI-RUNS-HANDOFF contract feb24180 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
+    198: (
+        "lease landing: adds the approved LEDGER-WATCH contract 1412cb51 and its lease "
+        "(gate metadata only, no product or changelog surface); it carries its own "
+        "exclusion so merging it leaves main green"
+    ),
     197: (
         "docs-only: points the coordinator playbook and the lease-tamper gate doc at "
         "rizzstack's GitHub App identity guide (target coordinator/reviewer bots; gate by login "
