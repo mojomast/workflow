@@ -1,16 +1,16 @@
 {
   "branch": "feat/perf-p8-diagnostics",
   "contract_id": "perf-p8-diagnostics",
-  "contract_sha256": "ed91e33ce0f1d76615d96110182d1581a800da1a45e7d9854fb12a95ba946e42",
+  "contract_sha256": "491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335",
   "derived_from": {
-    "approved_at": "2026-12-04T04:54:45Z",
+    "approved_at": "2026-12-04T05:41:45Z",
     "approved_by": "PENDING \u2014 owner line not yet given",
-    "contract": ".rizzstack/contracts/ed91e33ce0f1d76615d96110182d1581a800da1a45e7d9854fb12a95ba946e42.json"
+    "contract": ".rizzstack/contracts/491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335.json"
   },
   "id": "perf-p8-diagnostics",
   "lease_version": "rizzstack.lease/1",
   "review": {
-    "approved_at": "2026-12-04T04:54:45Z",
+    "approved_at": "2026-12-04T05:41:45Z",
     "approved_by": "PENDING \u2014 owner line not yet given",
     "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
     "status": "frozen"
@@ -37,6 +37,6 @@
     ]
   },
   "slice": "perf-p8-diagnostics",
-  "source_rev": "3a511ebae31c9e48becc665c8141e4f66cf99431",
-  "verify_sha": "3a511ebae31c9e48becc665c8141e4f66cf99431"
+  "source_rev": "6edb22e626140c434369c36ca5d962675c33b26e",
+  "verify_sha": "6edb22e626140c434369c36ca5d962675c33b26e"
 }
