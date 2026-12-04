@@ -7,7 +7,7 @@
     "approved_by": "Kyle: approved: slop-lint-frozen-tests d8e24790f3da951b5c46bc47c8f8eebe5f924639a5fd8e2aec5a072e44c937a5 (RED 2b65aeea56737a41aba08f84ba97e766700e4534 on red/slop-lint-frozen-tests-r2).",
     "contract": ".rizzstack/contracts/d8e24790f3da951b5c46bc47c8f8eebe5f924639a5fd8e2aec5a072e44c937a5.json"
   },
-  "id": "slop-lint-frozen-tests-v3",
+  "id": "slop-lint-frozen-tests",
   "lease_version": "rizzstack.lease/1",
   "review": {
     "approved_at": "2026-12-04T21:59:38Z",
@@ -47,7 +47,7 @@
       "tests/test_slop_lint_frozen_tests.py"
     ]
   },
-  "slice": "SLOP-LINT-FROZEN-TESTS-V3",
+  "slice": "SLOP-LINT-FROZEN-TESTS",
   "source_rev": "2b65aeea56737a41aba08f84ba97e766700e4534",
   "verify_sha": "2b65aeea56737a41aba08f84ba97e766700e4534"
 }
