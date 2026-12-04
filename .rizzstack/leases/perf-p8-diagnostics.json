@@ -1,0 +1,42 @@
+{
+  "branch": "feat/perf-p8-diagnostics",
+  "contract_id": "perf-p8-diagnostics",
+  "contract_sha256": "491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335",
+  "derived_from": {
+    "approved_at": "2026-12-04T16:12:00Z",
+    "approved_by": "Kyle: approved: perf-p8-diagnostics 491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335 (RED 6edb22e626140c434369c36ca5d962675c33b26e on red/perf-p8-diagnostics-r3).",
+    "contract": ".rizzstack/contracts/491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335.json"
+  },
+  "id": "perf-p8-diagnostics",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-04T16:12:00Z",
+    "approved_by": "Kyle: approved: perf-p8-diagnostics 491f5d8ed35c13fc1ce3af252e4f81afe71a428cee9505c1afdb3079818cd335 (RED 6edb22e626140c434369c36ca5d962675c33b26e on red/perf-p8-diagnostics-r3).",
+    "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "tools/profile_readiness.py",
+      "docs/33-reasoning-profile.md",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      "CHANGELOG.md",
+      ".rizzstack/**",
+      ".github/**",
+      "profiles/*.json"
+    ],
+    "read_only": [
+      ".github/workflows/ci.yml",
+      "profiles/repos.json"
+    ],
+    "test_files": [
+      "tests/test_profile_readiness_diagnostics.py",
+      "tests/test_profile_readiness.py"
+    ]
+  },
+  "slice": "perf-p8-diagnostics",
+  "source_rev": "6edb22e626140c434369c36ca5d962675c33b26e",
+  "verify_sha": "6edb22e626140c434369c36ca5d962675c33b26e"
+}
