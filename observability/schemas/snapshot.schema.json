@@ -51,7 +51,8 @@
           "health",
           "alerts",
           "bottlenecks",
-          "decisions"
+          "decisions",
+          "rails_ledger"
         ]
       }
     },
@@ -89,12 +90,155 @@
         { "$ref": "#/$defs/legacy_decisions_requests_section" }
       ]
     },
+    "rails_ledger": {
+      "description": "Optional LEDGER-WATCH section: a read-only monitor of the rizzstack-rails audit ledger (size, row counts, the import cursor and head of the least recently imported source, seconds since its last successful import, per-source rows, and degraded entries for thresholds and ingest failures). Present only when the collector was given a ledger path; an unreadable ledger has null measurements, never 0.",
+      "$ref": "#/$defs/rails_ledger_section"
+    },
     "balance": {
       "description": "Optional extension section: FACTORY-BALANCE metrics (docs/19 §3). feature_share and each lane's lane_streak show when bee capacity drifts away from roadmap work. Advisory only: nothing gates on it. Absent when the producing run has no source of classified merged PRs; the section is not required.",
       "$ref": "#/$defs/balance_section"
     }
   },
   "$defs": {
+    "rails_ledger_section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "error",
+        "collected_at",
+        "db_bytes",
+        "canonical_rows",
+        "origin_rows",
+        "cursor",
+        "head_seq",
+        "lag_seconds",
+        "sources",
+        "degraded"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "live",
+            "degraded",
+            "unavailable"
+          ]
+        },
+        "error": {
+          "type": ["string", "null"],
+          "maxLength": 200
+        },
+        "collected_at": {
+          "$ref": "common.schema.json#/$defs/utc_timestamp"
+        },
+        "db_bytes": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "canonical_rows": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "origin_rows": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "cursor": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "head_seq": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "lag_seconds": {
+          "type": ["integer", "null"]
+        },
+        "sources": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/rails_ledger_source"
+          }
+        },
+        "degraded": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/rails_ledger_degraded"
+          }
+        }
+      }
+    },
+    "rails_ledger_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "state",
+        "cursor",
+        "head_seq",
+        "lag_seconds",
+        "last_import_at",
+        "last_import_seq"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+        "cursor": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "head_seq": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "lag_seconds": {
+          "type": ["integer", "null"]
+        },
+        "last_import_at": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+        "last_import_seq": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "rails_ledger_degraded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "reason": {
+          "enum": [
+            "ledger_size",
+            "ledger_rows",
+            "ledger_lag",
+            "ledger_ingest_exit_3",
+            "ledger_source_gap",
+            "ledger_missing",
+            "ledger_unreadable"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
     "balance_section": {
       "type": "object",
       "additionalProperties": false,
