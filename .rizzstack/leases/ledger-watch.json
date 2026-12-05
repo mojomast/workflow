@@ -1,18 +1,18 @@
 {
- "branch": "feat/ledger-watch-r4",
+ "branch": "feat/ledger-watch-r5",
  "contract_id": "ledger-watch",
- "contract_sha256": "81dba1d1992cdd019414af2310bab6edacf3477200a07d92f203e50aebbbc0ca",
+ "contract_sha256": "f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0",
  "derived_from": {
-  "approved_at": "2026-12-05T15:35:21Z",
-  "approved_by": "Kyle: approved: ledger-watch 81dba1d1992cdd019414af2310bab6edacf3477200a07d92f203e50aebbbc0ca (RED b1d34c4e40a0e33c6145bb28d69955b74cae7ced on red/LEDGER-WATCH-r4).",
-  "contract": ".rizzstack/contracts/81dba1d1992cdd019414af2310bab6edacf3477200a07d92f203e50aebbbc0ca.json"
+  "approved_at": "2026-12-05T16:49:34Z",
+  "approved_by": "Kyle: approved: ledger-watch f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0 (RED 6dd281b0bb9d67a0c3029db6e3529bd4652c98f3 on red/LEDGER-WATCH-r5).",
+  "contract": ".rizzstack/contracts/f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0.json"
  },
  "id": "ledger-watch",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-05T15:35:21Z",
-  "approved_by": "Kyle: approved: ledger-watch 81dba1d1992cdd019414af2310bab6edacf3477200a07d92f203e50aebbbc0ca (RED b1d34c4e40a0e33c6145bb28d69955b74cae7ced on red/LEDGER-WATCH-r4).",
-  "note": "contract_sha256 names the approved frozen r6 contract; scope and source_rev are its verbatim scope. r6 supersedes 2d40e1ed (on main) after host review at deff5240, and this lease names the r4 slice branch so the new RED is an ancestor of the slice. No scope entry, test file or test id changed.",
+  "approved_at": "2026-12-05T16:49:34Z",
+  "approved_by": "Kyle: approved: ledger-watch f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0 (RED 6dd281b0bb9d67a0c3029db6e3529bd4652c98f3 on red/LEDGER-WATCH-r5).",
+  "note": "contract_sha256 names the approved frozen r7 contract; scope and source_rev are its verbatim scope. r7 supersedes 81dba1d1 (the r6 frozen at this path) after host review at 4d68c4a1, and this lease names the r5 slice branch so the new RED is an ancestor of the slice. No scope entry, test file or test id changed.",
   "status": "frozen"
  },
  "scope": {
@@ -44,6 +44,6 @@
   ]
  },
  "slice": "ledger-watch",
- "source_rev": "b1d34c4e40a0e33c6145bb28d69955b74cae7ced",
- "verify_sha": "b1d34c4e40a0e33c6145bb28d69955b74cae7ced"
+ "source_rev": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3",
+ "verify_sha": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3"
 }
