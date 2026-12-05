@@ -57,6 +57,12 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    214: (
+        "lease landing: registers the frozen ledger-watch r3 contract "
+        "1933cf1b (RED 4701dd20 on red/LEDGER-WATCH-r3, 43 collected ids) "
+        "and replaces the r1 lease under Kyle's own OR-0134 line, plus this "
+        "registry exclusion — two `.rizzstack/**` paths and this file only"
+    ),
     213: (
         "slop-lint-frozen-tests slice: --frozen-tests-from REV exempts trusted, "
         "lease-frozen tests/**/test_*.py files from the complexity rule only, for "
