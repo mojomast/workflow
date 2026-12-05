@@ -162,11 +162,21 @@ def _no_constant(name: str):
     raise ValueError(f"{name} is not valid JSON")
 
 
+def _unique_keys(pairs):
+    """Refuse duplicate keys: a later member must never hide an earlier, malformed one."""
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError(f"duplicate key {key!r}")
+        seen[key] = value
+    return seen
+
+
 def _lease_test_files(raw: bytes | str | None) -> list[str]:
     """Every scope.test_files entry of one lease, or nothing if any part is malformed."""
     try:
         text = raw.decode("utf-8") if isinstance(raw, bytes) else (raw or "")
-        body = json.loads(text, parse_constant=_no_constant)
+        body = json.loads(text, parse_constant=_no_constant, object_pairs_hook=_unique_keys)
     except (UnicodeDecodeError, ValueError, RecursionError):
         return []
     scope = body.get("scope") if isinstance(body, dict) else None
