@@ -1,18 +1,18 @@
 {
- "branch": "feat/ledger-watch-r5",
+ "branch": "feat/ledger-watch-r6",
  "contract_id": "ledger-watch",
- "contract_sha256": "f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0",
+ "contract_sha256": "f251570c6f1b5d70820fc4fb1f3e74508f5818d44977e93757fd20a28f1505b5",
  "derived_from": {
-  "approved_at": "2026-12-05T16:49:34Z",
-  "approved_by": "Kyle: approved: ledger-watch f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0 (RED 6dd281b0bb9d67a0c3029db6e3529bd4652c98f3 on red/LEDGER-WATCH-r5).",
-  "contract": ".rizzstack/contracts/f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0.json"
+  "approved_at": "2026-12-05T20:09:23Z",
+  "approved_by": "Kyle: approved: ledger-watch f251570c6f1b5d70820fc4fb1f3e74508f5818d44977e93757fd20a28f1505b5 (RED 8bdfb1086b4340e19d759711c256227748631c16 on red/LEDGER-WATCH-r6).",
+  "contract": ".rizzstack/contracts/f251570c6f1b5d70820fc4fb1f3e74508f5818d44977e93757fd20a28f1505b5.json"
  },
  "id": "ledger-watch",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-05T16:49:34Z",
-  "approved_by": "Kyle: approved: ledger-watch f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0 (RED 6dd281b0bb9d67a0c3029db6e3529bd4652c98f3 on red/LEDGER-WATCH-r5).",
-  "note": "contract_sha256 names the approved frozen r7 contract; scope and source_rev are its verbatim scope. r7 supersedes 81dba1d1 (the r6 frozen at this path) after host review at 4d68c4a1, and this lease names the r5 slice branch so the new RED is an ancestor of the slice. No scope entry, test file or test id changed.",
+  "approved_at": "2026-12-05T20:09:23Z",
+  "approved_by": "Kyle: approved: ledger-watch f251570c6f1b5d70820fc4fb1f3e74508f5818d44977e93757fd20a28f1505b5 (RED 8bdfb1086b4340e19d759711c256227748631c16 on red/LEDGER-WATCH-r6).",
+  "note": "contract_sha256 names the approved frozen r8 contract; scope and source_rev are its verbatim scope. r8 moves from the r7 frozen at this path: it stops promising that a host name cannot reach the snapshot (names and states are shown as stored tokens, paths and free text with spaces still cannot appear), and AC-001/AC-007 share one carried-timestamp rule. Collection at the RED 8bdfb108: 62 ids, 60 failing and 2 passing. Scope, test file and assigned files are unchanged. The lease names feat/ledger-watch-r6 so the new RED is an ancestor of the slice.",
   "status": "frozen"
  },
  "scope": {
@@ -44,6 +44,6 @@
   ]
  },
  "slice": "ledger-watch",
- "source_rev": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3",
- "verify_sha": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3"
+ "source_rev": "8bdfb1086b4340e19d759711c256227748631c16",
+ "verify_sha": "8bdfb1086b4340e19d759711c256227748631c16"
 }

@@ -2,7 +2,7 @@
   "acceptance_criteria": [
     {
       "id": "AC-001",
-      "statement": "A pure builder (contrib/rizzstack-observability/rails_ledger.py, build_rails_ledger_section(db_path, *, now, ingest=None)) returns a section with db_bytes (the ledger file's stat size), canonical_rows (the event_rows count), origin_rows (the imported_origin_rows count), cursor (the import_cursors.next_seq of the least recently imported source), head_seq (that source's highest imported origin seq), lag_seconds (now minus that source's newest import receipt time), a sources list with one entry per source named in imported_origin_rows, import_cursors or import_receipts, each carrying source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq; each entry's fields come from separate tables: state and cursor from that source's import_cursors row (state, next_seq), head_seq from MAX(seq) of its imported_origin_rows, last_import_at and last_import_seq from its newest import_receipts row by receipt_seq (imported_at, through_seq), and lag_seconds as now minus that receipt's time. A field is null when its own table has nothing for that source, and in one further case: last_import_at and lag_seconds are null when the stored imported_at does not parse as a UTC timestamp of at most 64 characters (the source is then flagged ledger_receipt_invalid). A missing or unparseable receipt never erases a known cursor, state, head or last_import_seq.",
+      "statement": "A pure builder (contrib/rizzstack-observability/rails_ledger.py, build_rails_ledger_section(db_path, *, now, ingest=None)) returns a section with db_bytes (the ledger file's stat size), canonical_rows (the event_rows count), origin_rows (the imported_origin_rows count), cursor (the import_cursors.next_seq of the least recently imported source), head_seq (that source's highest imported origin seq), lag_seconds (now minus that source's newest import receipt time), a sources list with one entry per source named in imported_origin_rows, import_cursors or import_receipts, each carrying source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq; each entry's fields come from separate tables: state and cursor from that source's import_cursors row (state, next_seq), head_seq from MAX(seq) of its imported_origin_rows, last_import_at and last_import_seq from its newest import_receipts row by receipt_seq (imported_at, through_seq), and lag_seconds as now minus that receipt's time. A field is null when its own table has nothing for that source, and in one further case: last_import_at and lag_seconds are null when the stored imported_at is not a carried timestamp (the source is then flagged ledger_receipt_invalid), where a timestamp is carried only when it is a string of at most 64 characters with no control character that parses with Python's datetime.fromisoformat after a trailing 'Z' is read as '+00:00' (a value without an offset is read as UTC); it is then carried exactly as stored. A missing or unparseable receipt never erases a known cursor, state, head or last_import_seq.",
       "tests": [
         "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_a_readable_ledger_reports_its_bytes_and_row_counts",
         "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_the_cursor_and_head_belong_to_the_least_recently_imported_source",
@@ -74,12 +74,13 @@
     },
     {
       "id": "AC-007",
-      "statement": "Lag is never hidden: a receipt whose timestamp does not parse makes the section degraded with ledger_receipt_invalid naming the source; that source's last_import_at and lag_seconds are null and it counts as least recent, while last_import_seq, cursor, state and head_seq are kept and the section still validates against the schema; a parseable timestamp is carried as stored. Every source's known lag is checked against the threshold independently of which source the summary describes, so a receiptless source cannot mask another source's lag over one hour (exactly one hour is not over).",
+      "statement": "Lag is never hidden: a receipt whose timestamp does not parse makes the section degraded with ledger_receipt_invalid naming the source; that source's last_import_at and lag_seconds are null and it counts as least recent, while last_import_seq, cursor, state and head_seq are kept and the section still validates against the schema; a timestamp is carried exactly as stored only under AC-001's rule (at most 64 characters, no control character, parseable by datetime.fromisoformat with 'Z' read as UTC and no offset read as UTC). Every source's known lag is checked against the threshold independently of which source the summary describes, so a receiptless source cannot mask another source's lag over one hour (exactly one hour is not over).",
       "tests": [
         "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_known_lag_of_exactly_an_hour_beside_a_receiptless_source_is_not_degraded",
         "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_malformed_receipt_timestamp_is_degraded_not_live",
         "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_receipt_timestamp_the_schema_cannot_carry_is_null_and_still_flagged",
-        "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_receiptless_source_does_not_mask_another_sources_lag"
+        "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_receiptless_source_does_not_mask_another_sources_lag",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_parseable_timestamp_is_carried_exactly_as_stored"
       ],
       "verification": "test"
     },
@@ -94,7 +95,7 @@
     },
     {
       "id": "AC-009",
-      "statement": "Input the snapshot cannot represent is an explicit, schema-valid failure, never truncation or an echo: more than 200 sources, or any source name outside [A-Za-z0-9._-]{1,100}, gives status unavailable, error ledger_unrepresentable, null measurements, no sources and one ledger_unrepresentable entry, without the name in the output; exactly 200 sources are represented; an unsafe ingest source name is replaced in diagnostics, which stay 1-200 characters. The same explicit failure (status unavailable, error ledger_unrepresentable, no sources) applies when an import cursor's next_seq is not a non-negative integer or its state is neither null nor a token of 1 to 64 characters from A-Z, a-z, 0-9, '.', '_' and '-' (so never a path, a host or other free text), when a receipt's through_seq is not a non-negative integer, or when an origin head is not a non-negative integer; the offending value is never echoed.",
+      "statement": "Input the snapshot cannot represent is an explicit, schema-valid failure, never truncation or an echo: more than 200 sources, or any source name outside [A-Za-z0-9._-]{1,100}, gives status unavailable, error ledger_unrepresentable, null measurements, no sources and one ledger_unrepresentable entry, without the name in the output; exactly 200 sources are represented; an unsafe ingest source name is replaced in diagnostics, which stay 1-200 characters. The same explicit failure (status unavailable, error ledger_unrepresentable, no sources) applies when an import cursor's next_seq is not a non-negative integer or its state is neither null nor a token of 1 to 64 characters from A-Z, a-z, 0-9, '.', '_' and '-' (so never a path or text with spaces or punctuation beyond those), when a receipt's through_seq is not a non-negative integer, or when an origin head is not a non-negative integer; the offending value is never echoed. Source names and states that pass these rules are shown exactly as stored; the builder does not try to recognise host names, so a host name stored in the ledger as a source name or state is shown like any other token.",
       "tests": [
         "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_more_sources_than_the_schema_allows_is_an_explicit_failure",
         "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_exactly_two_hundred_sources_are_represented",
@@ -102,7 +103,8 @@
         "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_an_ingest_source_name_is_never_echoed_unchecked",
         "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_cursor_the_schema_cannot_carry_is_an_explicit_failure",
         "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_receipt_seq_the_schema_cannot_carry_is_an_explicit_failure",
-        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_cursor_state_token_and_a_parseable_timestamp_are_carried"
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_cursor_state_token_and_a_parseable_timestamp_are_carried",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_source_names_and_states_are_shown_as_stored_tokens"
       ],
       "verification": "test"
     }
@@ -197,26 +199,27 @@
     }
   ],
   "notes": [
-    "58 collected ids at the RED from 42 test functions: 37 unparametrized functions give 37 ids; five functions are parametrized: TestLagIsNeverHidden::test_a_receipt_timestamp_the_schema_cannot_carry_is_null_and_still_flagged (5), TestUnrepresentableInput::test_a_source_name_the_schema_cannot_carry_is_an_explicit_failure (4), TestUnrepresentableInput::test_a_cursor_the_schema_cannot_carry_is_an_explicit_failure (7), TestUnrepresentableInput::test_a_receipt_seq_the_schema_cannot_carry_is_an_explicit_failure (2) and TestUnrepresentableInput::test_an_ingest_source_name_is_never_echoed_unchecked (3); 37 + 21 = 58. No test uses subtests. ACs cite function ids; each parametrized function id resolves to all of its cases, and every collected id is cited exactly once.",
-    "Split at the RED: 56 ids fail (AC-001..AC-005 and AC-007..AC-009); the 2 ids of AC-006 pass, because they assert only that a snapshot without a ledger path keeps its existing ten sections, which is true at the base and must stay true.",
+    "62 collected ids at the RED from 44 test functions: 38 unparametrized functions give 38 ids; six functions are parametrized: TestLagIsNeverHidden::test_a_receipt_timestamp_the_schema_cannot_carry_is_null_and_still_flagged (5), TestUnrepresentableInput::test_a_parseable_timestamp_is_carried_exactly_as_stored (3), TestUnrepresentableInput::test_a_source_name_the_schema_cannot_carry_is_an_explicit_failure (4), TestUnrepresentableInput::test_a_cursor_the_schema_cannot_carry_is_an_explicit_failure (7), TestUnrepresentableInput::test_a_receipt_seq_the_schema_cannot_carry_is_an_explicit_failure (2) and TestUnrepresentableInput::test_an_ingest_source_name_is_never_echoed_unchecked (3); 38 + 24 = 62. No test uses subtests. ACs cite function ids; each parametrized function id resolves to all of its cases, and every collected id is cited exactly once.",
+    "Split at the RED: 60 ids fail (AC-001..AC-005 and AC-007..AC-009); the 2 ids of AC-006 pass, because they assert only that a snapshot without a ledger path keeps its existing ten sections, which is true at the base and must stay true.",
     "Full suite at the RED with tests/test_rails_ledger_watch.py ignored: 1554 passed, 10 skipped, 0 failed, so the RED commit regresses nothing.",
     "Design choice: the top-level cursor/head_seq/lag_seconds summarise the least recently imported source: the first by name among sources with no valid receipt, otherwise the source with the oldest successful import (ties broken by name), while the sources list keeps every source's own facts. The cursor is the next origin seq to import and the head is the highest seq actually stored; lag_seconds is the age of the newest successful receipt, the signal the one-hour threshold measures.",
     "The section is optional at the snapshot level and is not added to SECTION_NAMES: the collector's existing ten-section invariants (tests/test_obs_snapshot.py) stay valid, and a collector with no ledger path emits byte-identical section membership.",
-    "Degraded detail strings are generic ('ledger file is missing or not readable') and name a source only when that name has passed the schema's name check (ingest, ledger_receipt_invalid and ledger_lag entries; an unsafe ingest source name is replaced). The builder never writes the ledger path or host into the section. Text read from the database reaches the snapshot only as a source name (which must match [A-Za-z0-9._-]{1,100}), a cursor state (which must match [A-Za-z0-9._-]{1,64}) or last_import_at (only when it parses as a UTC timestamp of at most 64 characters), so a path, a host or other free text stored in the ledger cannot reach it.",
-    "History: 2d40e1ed is the merged predecessor and is the only contract named in supersedes. r3 to r6 (1933cf1b, 8566d449, c89b1e95, 81dba1d1) were approved but never merged; each was frozen only on lease PR workflow#214, so none is listed in supersedes (card t_8192e05b). r7, by the outside reviewer on 2026-12-05 after host review 6204150076 at 4d68c4a1, carries last_import_at only when it parses, requires a cursor state to be a token, states the one further nullability case in AC-001 and the outcome, and rewrites these notes against the new RED collection.",
-    "The RED is one tests-only commit, 6dd281b0 on red/LEDGER-WATCH-r5, directly on base 7124c6d7. Relative to the r4 RED it changes one existing expectation (a malformed timestamp is now null rather than carried) and adds cases; the slice branch is feat/ledger-watch-r5. A prototype passes all 58, the full workflow suite gives 1582 passed, and slop-lint is clean."
+    "Degraded detail strings are generic ('ledger file is missing or not readable') and name a source only when that name has passed the schema's name check (ingest, ledger_receipt_invalid and ledger_lag entries; an unsafe ingest source name is replaced). The builder never writes the ledger path or the host into the section. Text read from the ledger reaches the snapshot only as a source name (matching [A-Za-z0-9._-]{1,100}), a cursor state (matching [A-Za-z0-9._-]{1,64}) or a carried timestamp (AC-001), so a path or free text with spaces cannot reach it. Names and states are shown as stored; the builder does not try to recognise host names, so a host name stored in the ledger as a name or state is shown like any other token.",
+    "History: 2d40e1ed is the merged predecessor and is the only contract named in supersedes. r3 to r7 (1933cf1b, 8566d449, c89b1e95, 81dba1d1, f83c8315) were approved but never merged; each was frozen only as a revision of lease PR workflow#214, so none is listed in supersedes (card t_8192e05b). r8, by the outside reviewer on 2026-12-05 after host review on #214 at 1256f819, stops promising that a host name cannot reach the snapshot (the token rules cannot know one), states one carried-timestamp rule used by both AC-001 and AC-007, and pins that rule and the shown-as-stored behaviour with new tests.",
+    "The RED is one tests-only commit, 8bdfb108 on red/LEDGER-WATCH-r6, directly on base 7124c6d7; relative to the r5 RED it adds two test functions (4 ids), and the slice branch is feat/ledger-watch-r6. A prototype passes all 62, the full workflow suite gives 1586 passed, and slop-lint is clean."
   ],
   "outcome": {
     "observable_behavior": [
       "GET/CLI snapshots from a collector given --rails-ledger carry a 'rails_ledger' section; snapshots from a collector without the flag carry no such key",
       "the section reports db_bytes (the ledger file's stat size), canonical_rows (COUNT(*) FROM event_rows), origin_rows (COUNT(*) FROM imported_origin_rows), cursor (import_cursors.next_seq of the least recently imported source), head_seq (MAX(seq) in imported_origin_rows for that source) and lag_seconds (now minus that source's newest import_receipts.imported_at)",
-      "sources lists one entry per source named in imported_origin_rows, import_cursors or import_receipts, sorted by source name, each with source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq; each entry's fields come from separate tables: state and cursor from that source's import_cursors row (state, next_seq), head_seq from MAX(seq) of its imported_origin_rows, last_import_at and last_import_seq from its newest import_receipts row by receipt_seq (imported_at, through_seq), and lag_seconds as now minus that receipt's time. A field is null when its own table has nothing for that source, and in one further case: last_import_at and lag_seconds are null when the stored imported_at does not parse as a UTC timestamp of at most 64 characters (the source is then flagged ledger_receipt_invalid). A missing or unparseable receipt never erases a known cursor, state, head or last_import_seq",
+      "sources lists one entry per source named in imported_origin_rows, import_cursors or import_receipts, sorted by source name, each with source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq; each entry's fields come from separate tables: state and cursor from that source's import_cursors row (state, next_seq), head_seq from MAX(seq) of its imported_origin_rows, last_import_at and last_import_seq from its newest import_receipts row by receipt_seq (imported_at, through_seq), and lag_seconds as now minus that receipt's time. A field is null when its own table has nothing for that source, and in one further case: last_import_at and lag_seconds are null when the stored imported_at is not a carried timestamp (the source is then flagged ledger_receipt_invalid), where a timestamp is carried only when it is a string of at most 64 characters with no control character that parses with Python's datetime.fromisoformat after a trailing 'Z' is read as '+00:00' (a value without an offset is read as UTC); it is then carried exactly as stored. A missing or unparseable receipt never erases a known cursor, state, head or last_import_seq",
       "db_bytes > 3 * 1024**3 degrades with reason 'ledger_size'; canonical_rows > 2_000_000 degrades with 'ledger_rows'; lag_seconds > 3600 degrades with 'ledger_lag'; a value exactly at a threshold is not degraded; a null measurement is never over a threshold",
       "ingest exit 3 degrades with 'ledger_ingest_exit_3'; an ingest error_code of source_gap degrades with 'ledger_source_gap'; both details name the source; a successful (exit 0) ingest adds nothing",
       "a missing ledger degrades with 'ledger_missing'; a non-SQLite file, a SQLite file without the ledger tables, or an unreadable path degrades with 'ledger_unreadable'; in every one of these the measurement fields are null and sources is empty, never 0",
       "degraded details are generic and never echo the ledger's filesystem path",
       "a present section whose status is not 'live' appears in the snapshot's top-level degraded list; the snapshot schema accepts the optional property and the degraded name",
-      "a receipt timestamp that does not parse is null in last_import_at and still raises ledger_receipt_invalid; a cursor whose state is not a token, or a cursor, receipt sequence or origin head that is not a non-negative integer, makes the section unavailable with ledger_unrepresentable"
+      "a receipt timestamp that does not parse is null in last_import_at and still raises ledger_receipt_invalid; a cursor whose state is not a token, or a cursor, receipt sequence or origin head that is not a non-negative integer, makes the section unavailable with ledger_unrepresentable",
+      "text from the ledger reaches the snapshot only as a source name, a cursor state or a carried timestamp; names and states are shown as stored tokens, so the builder never shows a path, but it does not claim to hide a host name stored as a token"
     ],
     "summary": "The owner keeps the raw Rails audit ledger and asked for a monitor instead of a second store. The collector's snapshot gains an optional rails_ledger section built by a pure, read-only builder. It reports the ledger file's bytes, the canonical event_rows count, the imported_origin_rows count, the import cursor (next_seq) and stored origin head of the least recently imported source, the seconds since that source's last successful import, and one row per source with its cursor, head, lag and newest import receipt. A size over 3 GiB, more than 2,000,000 canonical rows, or an import lag over one hour adds an explicit degraded entry; an ingest exit 3 or a bundlebees source_gap adds its own entry naming the source. A missing, non-SQLite, schema-less or unreadable ledger yields a degraded section whose measurements are null, never 0. With no ledger path the collector omits the section, so existing snapshots are unchanged."
   },
@@ -256,15 +259,15 @@
       "tests/test_rails_ledger_watch.py"
     ]
   },
-  "source_rev": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3",
+  "source_rev": "8bdfb1086b4340e19d759711c256227748631c16",
   "supersedes": [
     "2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8"
   ],
   "targets": [
     {
       "base": "7124c6d7155f07b3cc4e4a86bff30b889cb29efd",
-      "red": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3",
-      "red_branch": "red/LEDGER-WATCH-r5",
+      "red": "8bdfb1086b4340e19d759711c256227748631c16",
+      "red_branch": "red/LEDGER-WATCH-r6",
       "repo": "mojomast/workflow"
     }
   ],
@@ -283,13 +286,14 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle: approved: ledger-watch f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0 (RED 6dd281b0bb9d67a0c3029db6e3529bd4652c98f3 on red/LEDGER-WATCH-r5).",
-    "approved_at": "2026-12-05T16:49:34Z",
-    "contract_sha256": "f83c8315e92fb0ec2bb20de3921856b5b2d9a043ca0741fd8b36d94318b4c2a0",
+    "approved_by": "Kyle: approved: ledger-watch f251570c6f1b5d70820fc4fb1f3e74508f5818d44977e93757fd20a28f1505b5 (RED 8bdfb1086b4340e19d759711c256227748631c16 on red/LEDGER-WATCH-r6).",
+    "approved_at": "2026-12-05T20:09:23Z",
+    "contract_sha256": "f251570c6f1b5d70820fc4fb1f3e74508f5818d44977e93757fd20a28f1505b5",
     "test_collection": {
-      "manifest_sha256": "d2a581893228a02fd018dc2396fb2e05d6ed53c6a2e044bb501b19404c6ad8ec",
-      "source_rev": "6dd281b0bb9d67a0c3029db6e3529bd4652c98f3",
-      "collected": 58
+      "manifest_sha256": "a89baf8da5d9467e52ac25b894f7b445e9b230bcf20bb2004a516cd405817395",
+      "content_sha256": "a2d56446d1440a56f13fad0e292db644c532024101304635de0ecc15c2ca8de0",
+      "source_rev": "8bdfb1086b4340e19d759711c256227748631c16",
+      "collected": 62
     }
   }
 }
