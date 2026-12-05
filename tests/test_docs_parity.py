@@ -58,9 +58,9 @@ FIRST_COVERED_PR = 35
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
     214: (
-        "lease landing: registers the frozen ledger-watch r5 contract "
-        "c89b1e95 (RED 4701dd20 on red/LEDGER-WATCH-r3, 43 collected ids) "
-        "and replaces the r1 lease under Kyle's own OR-0148 line, plus this "
+        "lease landing: registers the frozen ledger-watch r6 contract "
+        "81dba1d1 (RED b1d34c4e on red/LEDGER-WATCH-r4, 52 collected ids) "
+        "and replaces the r5 contract under Kyle's own OR-0156 line, plus this "
         "registry exclusion — two `.rizzstack/**` paths and this file only"
     ),
     213: (
