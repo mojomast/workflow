@@ -1,18 +1,18 @@
 {
  "branch": "feat/ledger-watch-r3",
  "contract_id": "ledger-watch",
- "contract_sha256": "1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1",
+ "contract_sha256": "8566d4491e6e7bca627d66a41ac07df3d4d7e8adbdeed9cf943b56171c8a387c",
  "derived_from": {
-  "approved_at": "2026-12-05T03:19:59Z",
-  "approved_by": "Kyle: approved: ledger-watch 1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1 (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
-  "contract": ".rizzstack/contracts/1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1.json"
+  "approved_at": "2026-12-05T03:51:14Z",
+  "approved_by": "Kyle: approved: ledger-watch 8566d4491e6e7bca627d66a41ac07df3d4d7e8adbdeed9cf943b56171c8a387c (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
+  "contract": ".rizzstack/contracts/8566d4491e6e7bca627d66a41ac07df3d4d7e8adbdeed9cf943b56171c8a387c.json"
  },
  "id": "ledger-watch",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-05T03:19:59Z",
-  "approved_by": "Kyle: approved: ledger-watch 1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1 (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
-  "note": "contract_sha256 names the approved frozen r3 contract; scope and source_rev are its verbatim scope. This lease replaces the r1 lease at the same path and names the r3 slice branch.",
+  "approved_at": "2026-12-05T03:51:14Z",
+  "approved_by": "Kyle: approved: ledger-watch 8566d4491e6e7bca627d66a41ac07df3d4d7e8adbdeed9cf943b56171c8a387c (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
+  "note": "contract_sha256 names the approved frozen r4 contract; scope and source_rev are its verbatim scope. This lease replaces the r1 lease at the same path and names the r3 slice branch.",
   "status": "frozen"
  },
  "scope": {

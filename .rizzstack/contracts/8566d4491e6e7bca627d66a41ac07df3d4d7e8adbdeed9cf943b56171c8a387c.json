@@ -2,7 +2,7 @@
   "acceptance_criteria": [
     {
       "id": "AC-001",
-      "statement": "A pure builder (contrib/rizzstack-observability/rails_ledger.py, build_rails_ledger_section(db_path, *, now, ingest=None)) returns a section with db_bytes (the ledger file's stat size), canonical_rows (the event_rows count), origin_rows (the imported_origin_rows count), cursor (the import_cursors.next_seq of the least recently imported source), head_seq (that source's highest imported origin seq), lag_seconds (now minus that source's newest import receipt time), a sources list in which each source carries state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq from its newest import_receipts row, and a degraded list of {reason, detail} entries. A readable ledger with no rows is a measured zero with a null cursor and no degraded entry; a source with no receipt has null import facts, never 0.",
+      "statement": "A pure builder (contrib/rizzstack-observability/rails_ledger.py, build_rails_ledger_section(db_path, *, now, ingest=None)) returns a section with db_bytes (the ledger file's stat size), canonical_rows (the event_rows count), origin_rows (the imported_origin_rows count), cursor (the import_cursors.next_seq of the least recently imported source), head_seq (that source's highest imported origin seq), lag_seconds (now minus that source's newest import receipt time), a sources list with one entry per source named in imported_origin_rows, import_cursors or import_receipts, each carrying state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq from its newest import_receipts row (null where it has none), and a degraded list of {reason, detail} entries. A readable ledger with no rows is a measured zero with a null cursor and no degraded entry; a source with no receipt has null import facts, never 0.",
       "tests": [
         "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_a_readable_ledger_reports_its_bytes_and_row_counts",
         "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_the_cursor_and_head_belong_to_the_least_recently_imported_source",
@@ -65,7 +65,7 @@
     {
       "id": "AC-006",
       "regression": true,
-      "statement": "The section is wired into the snapshot the collector emits: Collector.build_snapshot() adds the 'rails_ledger' key when the collector was given a ledger path (the same --rails-ledger path the usage section already reads) and omits it entirely when no path was given, so the existing ten-section snapshot is unchanged and absent never becomes zeros. The section is built with the collector's own normalized clock (collected_at is the snapshot's generated_at instant and lag_seconds is measured from it), the collector passes an optional ledger_ingest observation ({source, exit_code, error_code}) through to the builder, and a present section whose status is not 'live' is named in the snapshot's top-level degraded list ('rails_ledger'), which the snapshot schema accepts together with the new optional property.",
+      "statement": "The existing snapshot is unchanged when no ledger path is configured: Collector.build_snapshot() still emits the ten-section snapshot with no 'rails_ledger' key and the exact prior section set, so an absent ledger never becomes zeros. This criterion is the regression guard for the no-path behaviour only; AC-005 carries the present-path requirements.",
       "tests": [
         "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_the_snapshot_without_a_ledger_path_has_no_rails_ledger_section",
         "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_existing_snapshots_keep_their_exact_section_set"
@@ -193,20 +193,20 @@
     }
   ],
   "notes": [
-    "RED at f280bcb: tests-only, one new file (tests/test_rails_ledger_watch.py); no product code, no schema change, collector.py untouched. At RED 25 tests fail for behavioural reasons (the builder module is absent, the snapshot has no section, the Collector has no ledger_ingest parameter) and 2 pass because they pin the existing optional-wiring invariant (no path, no section); those 2 are split into AC-006 with regression: true.",
-    "Split: 25 RED ids in AC-001..AC-005, 2 regression ids in AC-006; every cited node id appears exactly once. The 2 passing tests assert only that an existing ten-section snapshot is unchanged when no ledger path is configured, which is true at base and must stay true after the change.",
-    "The full suite at RED has 27 failures: the 25 new RED tests plus the 2 pre-existing base failures named in assumptions. With tests/test_rails_ledger_watch.py ignored, only those 2 fail, so nothing else regressed.",
+    "RED at 4701dd20: tests-only, one commit on main 3fcb8cb4, one new file (tests/test_rails_ledger_watch.py); no product code, no schema change, collector.py untouched. 43 collected ids: 38 distinct test functions plus 5 parametrized cases (the two unrepresentable-source assertions run four inputs each). 41 fail at the RED for behavioural reasons and 2 pass because they pin the existing no-path invariant; those 2 are cited by AC-006 with regression: true.",
+    "Split: 41 RED ids in AC-001..AC-005 and AC-007..AC-009, 2 regression ids in AC-006; every cited node id appears exactly once. The 2 passing tests assert only that an existing ten-section snapshot is unchanged when no ledger path is configured, which is true at base and must stay true after the change.",
+    "Full suite at RED: the 41 new RED assertions fail; with tests/test_rails_ledger_watch.py ignored, only the 2 pre-existing base failures named in assumptions fail, so nothing else regressed.",
     "Design choice: the top-level cursor/head_seq/lag_seconds summarise the source with the oldest successful import (the worst freshness), while the sources list keeps every source's own facts. The cursor is the next origin seq to import and the head is the highest seq actually stored; lag_seconds is the age of the newest successful receipt, the signal the one-hour threshold measures.",
     "The section is optional at the snapshot level and is not added to SECTION_NAMES: the collector's existing ten-section invariants (tests/test_obs_snapshot.py) stay valid, and a collector with no ledger path emits byte-identical section membership.",
     "Degraded detail strings are generic ('ledger file is missing or not readable') and name the source only for ingest facts; the ledger path, host and any free text from the database never reach the snapshot.",
-    "No network, no push, no GitHub call was made; the contract is a draft and the RED branch is local.",
-    "r3 recut by the outside reviewer, 2026-12-05. It supersedes 2d40e1ed, which had no targets block (host review 6197225381 on workflow#208, finding 1), and adds AC-007..AC-009 for that review's findings 2-4. Every r2 case is kept; the r2 mixed-source test (slop-lint complexity 14) is split into two, so the RED passes the repository's lint without an exemption. RED 4701dd20 on red/LEDGER-WATCH-r3 is one tests-only commit on main 3fcb8cb4: 43 tests, of which 41 fail at the RED and 2 pass (AC-006, regression). A prototype (the r2 slice code plus the fixes) passes all 43 and the full suite (1567 passed). It needs the owner's own line."
+    "r3 recut by the outside reviewer, 2026-12-05. It supersedes 2d40e1ed, which had no targets block (host review 6197225381 on workflow#208, finding 1), and adds AC-007..AC-009 for that review's findings 2-4. Every r2 case is kept; the r2 mixed-source test (slop-lint complexity 14) is split into two, so the RED passes the repository's lint without an exemption. RED 4701dd20 on red/LEDGER-WATCH-r3 is one tests-only commit on main 3fcb8cb4: 43 tests, of which 41 fail at the RED and 2 pass (AC-006, regression). A prototype (the r2 slice code plus the fixes) passes all 43 and the full suite.",
+    "r4 editorial recut, 2026-12-05, after host review 6200180286 on workflow#214: AC-006 is narrowed to the no-path regression it actually guards, the source set in AC-001 and in the outcome now agrees with AC-008's origin-only rule, and the stale r2-era evidence notes (a local RED with 25 failures, a contract still described as a draft) are replaced. No test file, no test id and no scope entry changed; source_rev stays 4701dd20 and the RED counts above are unchanged."
   ],
   "outcome": {
     "observable_behavior": [
       "GET/CLI snapshots from a collector given --rails-ledger carry a 'rails_ledger' section; snapshots from a collector without the flag carry no such key",
       "the section reports db_bytes (the ledger file's stat size), canonical_rows (COUNT(*) FROM event_rows), origin_rows (COUNT(*) FROM imported_origin_rows), cursor (import_cursors.next_seq of the least recently imported source), head_seq (MAX(seq) in imported_origin_rows for that source) and lag_seconds (now minus that source's newest import_receipts.imported_at)",
-      "sources lists one entry per chain in import_cursors or import_receipts, sorted by source name, each with source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq from its newest import receipt",
+      "sources lists one entry per source named in imported_origin_rows, import_cursors or import_receipts, sorted by source name, each with source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq from its newest import receipt (null where it has none); a source present only in imported_origin_rows is listed with its head_seq and null cursor, state and import facts, and is a least-recent candidate",
       "db_bytes > 3 * 1024**3 degrades with reason 'ledger_size'; canonical_rows > 2_000_000 degrades with 'ledger_rows'; lag_seconds > 3600 degrades with 'ledger_lag'; a value exactly at a threshold is not degraded; a null measurement is never over a threshold",
       "ingest exit 3 degrades with 'ledger_ingest_exit_3'; an ingest error_code of source_gap degrades with 'ledger_source_gap'; both details name the source; a successful (exit 0) ingest adds nothing",
       "a missing ledger degrades with 'ledger_missing'; a non-SQLite file, a SQLite file without the ledger tables, or an unreadable path degrades with 'ledger_unreadable'; in every one of these the measurement fields are null and sources is empty, never 0",
@@ -278,11 +278,11 @@
   },
   "review": {
     "status": "approved",
-    "approved_by": "Kyle: approved: ledger-watch 1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1 (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
-    "approved_at": "2026-12-05T03:19:59Z",
-    "contract_sha256": "1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1",
+    "approved_by": "Kyle: approved: ledger-watch 8566d4491e6e7bca627d66a41ac07df3d4d7e8adbdeed9cf943b56171c8a387c (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
+    "approved_at": "2026-12-05T03:51:14Z",
+    "contract_sha256": "8566d4491e6e7bca627d66a41ac07df3d4d7e8adbdeed9cf943b56171c8a387c",
     "test_collection": {
-      "manifest_sha256": "7b7102b3189b946b87703f87270dec223e870a0b006d0748fa6311ce0d8a12bd",
+      "manifest_sha256": "bb1656a5678d66aa7bf96a9c64021f744310dac1f5209b207ad448320823ec99",
       "source_rev": "4701dd209feeca4111c2482a364b8b66c82300b7",
       "collected": 43
     }
