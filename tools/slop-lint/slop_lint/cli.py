@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import unicodedata
 import os
 import subprocess
 import sys
@@ -144,7 +145,7 @@ def _clean_relative(value) -> str | None:
     """A lease entry as a canonical relative POSIX path, or None."""
     if not isinstance(value, str) or not value or "\\" in value:
         return None
-    if any(ord(ch) < 0x20 or ch == "\x7f" for ch in value):
+    if any(unicodedata.category(ch) == "Cc" for ch in value):  # C0, DEL and C1 controls
         return None
     path = PurePosixPath(value)
     if path.is_absolute() or ".." in path.parts or path.as_posix() != value:
@@ -152,12 +153,16 @@ def _clean_relative(value) -> str | None:
     return value
 
 
+def _no_constant(name: str):
+    raise ValueError(f"{name} is not valid JSON")
+
+
 def _lease_test_files(raw: bytes | str | None) -> list[str]:
     """Every scope.test_files entry of one lease, or nothing if any part is malformed."""
     try:
         text = raw.decode("utf-8") if isinstance(raw, bytes) else (raw or "")
-        body = json.loads(text)
-    except (UnicodeDecodeError, ValueError):
+        body = json.loads(text, parse_constant=_no_constant)
+    except (UnicodeDecodeError, ValueError, RecursionError):
         return []
     scope = body.get("scope") if isinstance(body, dict) else None
     files = scope.get("test_files") if isinstance(scope, dict) else None
@@ -193,7 +198,7 @@ def frozen_test_files(rev: str, root: Path | None = None) -> frozenset[str]:
         return frozenset()
     meta = entry.split(b"\t", 1)[0].split()
     if len(meta) != 3 or meta[1] != b"tree":
-        return frozenset()
+        raise UsageError(f"{FROZEN_OPTION}: {LEASES_TREE} at {rev!r} is not a directory")
     listing = _git_required(root, "ls-tree", "-z", meta[2].decode("ascii"))
     found: set[str] = set()
     for item in filter(None, listing.split(b"\0")):
