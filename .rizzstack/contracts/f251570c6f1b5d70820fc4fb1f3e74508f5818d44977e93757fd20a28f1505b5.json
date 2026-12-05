@@ -1,0 +1,287 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "statement": "A pure builder (contrib/rizzstack-observability/rails_ledger.py, build_rails_ledger_section(db_path, *, now, ingest=None)) returns a section with db_bytes (the ledger file's stat size), canonical_rows (the event_rows count), origin_rows (the imported_origin_rows count), cursor (the import_cursors.next_seq of the least recently imported source), head_seq (that source's highest imported origin seq), lag_seconds (now minus that source's newest import receipt time), a sources list with one entry per source named in imported_origin_rows, import_cursors or import_receipts, each carrying source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq; each entry's fields come from separate tables: state and cursor from that source's import_cursors row (state, next_seq), head_seq from MAX(seq) of its imported_origin_rows, last_import_at and last_import_seq from its newest import_receipts row by receipt_seq (imported_at, through_seq), and lag_seconds as now minus that receipt's time. A field is null when its own table has nothing for that source, and in one further case: last_import_at and lag_seconds are null when the stored imported_at is not a carried timestamp (the source is then flagged ledger_receipt_invalid), where a timestamp is carried only when it is a string of at most 64 characters with no control character that parses with Python's datetime.fromisoformat after a trailing 'Z' is read as '+00:00' (a value without an offset is read as UTC); it is then carried exactly as stored. A missing or unparseable receipt never erases a known cursor, state, head or last_import_seq.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_a_readable_ledger_reports_its_bytes_and_row_counts",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_the_cursor_and_head_belong_to_the_least_recently_imported_source",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_each_source_reports_its_own_cursor_head_and_last_import",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_an_empty_ledger_is_a_measured_zero_and_an_unknown_cursor_is_null",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_a_source_without_a_receipt_has_null_import_facts_not_zero",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_the_newest_receipt_per_source_is_the_last_successful_import",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_an_unimported_source_keeps_null_import_facts_beside_an_imported_one",
+        "tests/test_rails_ledger_watch.py::TestBuilderFacts::test_an_unimported_source_is_the_least_recent_beside_an_imported_one"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "statement": "Thresholds are strict and exclusive: LEDGER_MAX_DB_BYTES is 3 * 1024**3, LEDGER_MAX_CANONICAL_ROWS is 2_000_000 and LEDGER_MAX_LAG_SECONDS is 3600; a measurement exactly equal to its threshold is not degraded and one over it is. threshold_degraded(*, db_bytes, canonical_rows, lag_seconds) reports 'ledger_size' for bytes, 'ledger_rows' for canonical rows and 'ledger_lag' for seconds, in that fixed order when several are over, each with a non-empty detail. A null measurement is never over a threshold. The builder composes the same thresholds and degrades a ledger whose last successful import is more than one hour old.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestThresholds::test_the_size_threshold_is_exclusive_at_three_gib",
+        "tests/test_rails_ledger_watch.py::TestThresholds::test_the_row_threshold_is_exclusive_at_two_million",
+        "tests/test_rails_ledger_watch.py::TestThresholds::test_the_lag_threshold_is_exclusive_at_one_hour",
+        "tests/test_rails_ledger_watch.py::TestThresholds::test_every_exceeded_threshold_is_reported_in_a_fixed_order",
+        "tests/test_rails_ledger_watch.py::TestThresholds::test_unknown_measurements_are_never_over_a_threshold",
+        "tests/test_rails_ledger_watch.py::TestThresholds::test_the_builder_degrades_a_ledger_older_than_an_hour"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "statement": "Ingest failures surface as degraded entries instead of a silent healthy ledger: an ingest observation with exit_code 3 adds 'ledger_ingest_exit_3'; an observation with error_code 'source_gap' adds 'ledger_source_gap'; each detail names the source (bundlebees in the tests). When both facts are present both entries are reported, in that order. A successful ingest (exit_code 0, no error_code) adds no ingest entry; the section's status still reflects every other degraded entry, so it is live only when none is present.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestIngestFailures::test_an_ingest_exit_3_is_degraded_and_names_the_source",
+        "tests/test_rails_ledger_watch.py::TestIngestFailures::test_a_bundlebees_source_gap_is_degraded_and_names_the_source",
+        "tests/test_rails_ledger_watch.py::TestIngestFailures::test_exit_3_and_a_source_gap_are_reported_as_two_entries",
+        "tests/test_rails_ledger_watch.py::TestIngestFailures::test_a_successful_ingest_adds_no_degraded_entry"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-004",
+      "statement": "Never a silent zero: a missing ledger path produces status 'unavailable' with error and degraded reason 'ledger_missing'; a non-SQLite file, a SQLite file without the ledger tables, and a directory path each produce status 'unavailable' with 'ledger_unreadable'. In every case db_bytes, canonical_rows, origin_rows, cursor, head_seq and lag_seconds are null, sources is empty, and the degraded detail is a non-empty string that never echoes the ledger's filesystem path.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestNeverASilentZero::test_a_missing_ledger_is_degraded_and_every_measurement_is_null",
+        "tests/test_rails_ledger_watch.py::TestNeverASilentZero::test_a_non_sqlite_file_is_degraded_and_every_measurement_is_null",
+        "tests/test_rails_ledger_watch.py::TestNeverASilentZero::test_a_sqlite_file_without_ledger_tables_is_unreadable",
+        "tests/test_rails_ledger_watch.py::TestNeverASilentZero::test_a_directory_path_is_unreadable",
+        "tests/test_rails_ledger_watch.py::TestNeverASilentZero::test_the_degraded_detail_never_echoes_the_ledger_path"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-005",
+      "statement": "The section is wired into the snapshot the collector emits: Collector.build_snapshot() adds the 'rails_ledger' key when the collector was given a ledger path (the same --rails-ledger path the usage section already reads) and omits it entirely when no path was given, so the existing ten-section snapshot is unchanged and absent never becomes zeros. The section is built with the collector's own normalized clock (collected_at is the snapshot's generated_at instant and lag_seconds is measured from it), the collector passes an optional ledger_ingest observation ({source, exit_code, error_code}) through to the builder, and a present section whose status is not 'live' is named in the snapshot's top-level degraded list ('rails_ledger'), which the snapshot schema accepts together with the new optional property.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_the_snapshot_carries_the_rails_ledger_section_when_a_path_is_given",
+        "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_the_snapshot_section_uses_the_collectors_clock",
+        "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_a_degraded_ledger_is_named_in_the_snapshot_degraded_list",
+        "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_the_collector_passes_the_ingest_observation_to_the_section"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-006",
+      "regression": true,
+      "statement": "The existing snapshot is unchanged when no ledger path is configured: Collector.build_snapshot() still emits the ten-section snapshot with no 'rails_ledger' key and the exact prior section set, so an absent ledger never becomes zeros. This criterion is the regression guard for the no-path behaviour only; AC-005 carries the present-path requirements.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_the_snapshot_without_a_ledger_path_has_no_rails_ledger_section",
+        "tests/test_rails_ledger_watch.py::TestSnapshotWiring::test_existing_snapshots_keep_their_exact_section_set"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-007",
+      "statement": "Lag is never hidden: a receipt whose timestamp does not parse makes the section degraded with ledger_receipt_invalid naming the source; that source's last_import_at and lag_seconds are null and it counts as least recent, while last_import_seq, cursor, state and head_seq are kept and the section still validates against the schema; a timestamp is carried exactly as stored only under AC-001's rule (at most 64 characters, no control character, parseable by datetime.fromisoformat with 'Z' read as UTC and no offset read as UTC). Every source's known lag is checked against the threshold independently of which source the summary describes, so a receiptless source cannot mask another source's lag over one hour (exactly one hour is not over).",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_known_lag_of_exactly_an_hour_beside_a_receiptless_source_is_not_degraded",
+        "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_malformed_receipt_timestamp_is_degraded_not_live",
+        "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_receipt_timestamp_the_schema_cannot_carry_is_null_and_still_flagged",
+        "tests/test_rails_ledger_watch.py::TestLagIsNeverHidden::test_a_receiptless_source_does_not_mask_another_sources_lag",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_parseable_timestamp_is_carried_exactly_as_stored"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-008",
+      "statement": "A source present only in imported_origin_rows is listed with its head_seq and null cursor, state and import facts, and is a least-recent candidate.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestOriginOnlySources::test_a_source_present_only_in_origin_rows_is_listed",
+        "tests/test_rails_ledger_watch.py::TestOriginOnlySources::test_an_origin_only_source_is_a_least_recent_candidate"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-009",
+      "statement": "Input the snapshot cannot represent is an explicit, schema-valid failure, never truncation or an echo: more than 200 sources, or any source name outside [A-Za-z0-9._-]{1,100}, gives status unavailable, error ledger_unrepresentable, null measurements, no sources and one ledger_unrepresentable entry, without the name in the output; exactly 200 sources are represented; an unsafe ingest source name is replaced in diagnostics, which stay 1-200 characters. The same explicit failure (status unavailable, error ledger_unrepresentable, no sources) applies when an import cursor's next_seq is not a non-negative integer or its state is neither null nor a token of 1 to 64 characters from A-Z, a-z, 0-9, '.', '_' and '-' (so never a path or text with spaces or punctuation beyond those), when a receipt's through_seq is not a non-negative integer, or when an origin head is not a non-negative integer; the offending value is never echoed. Source names and states that pass these rules are shown exactly as stored; the builder does not try to recognise host names, so a host name stored in the ledger as a source name or state is shown like any other token.",
+      "tests": [
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_more_sources_than_the_schema_allows_is_an_explicit_failure",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_exactly_two_hundred_sources_are_represented",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_source_name_the_schema_cannot_carry_is_an_explicit_failure",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_an_ingest_source_name_is_never_echoed_unchecked",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_cursor_the_schema_cannot_carry_is_an_explicit_failure",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_receipt_seq_the_schema_cannot_carry_is_an_explicit_failure",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_a_cursor_state_token_and_a_parseable_timestamp_are_carried",
+        "tests/test_rails_ledger_watch.py::TestUnrepresentableInput::test_source_names_and_states_are_shown_as_stored_tokens"
+      ],
+      "verification": "test"
+    }
+  ],
+  "assumptions": [
+    "The ledger is the bundlebees rizzstack.rails/1 SQLite database: event_rows (append-only canonical envelopes), imported_origin_rows (verbatim origin bytes), import_receipts (one row per successful import page) and import_cursors (next_seq per origin chain); the tests build exactly these tables.",
+    "import_receipts.imported_at is RFC 3339 in UTC and a successful import is exactly a receipt row; a source with no receipt has no known last success, so its facts are null rather than zero.",
+    "The ingest observation is supplied by the caller; the collector exposes ledger_ingest for it and never fabricates an exit code or error code from the ledger.",
+    "db_bytes is the main database file's stat size. A WAL sidecar is bounded and negligible against the 3 GiB threshold, so it is not added.",
+    "The module is deployed beside collector.py (the live runner execs ~/.local/share/rizzstack-obs/collector.py); the deploy step must install rails_ledger.py next to it.",
+    "Thresholds are fixed constants for this slice, not operator-overridable; a later slice may make them configurable.",
+    "At base 414742bd two tests in tests/test_obs_snapshot.py already fail on this host (TestSnapshotSchema::test_all_unavailable_snapshot_validates and TestDegradation::test_missing_sources_degrade_with_stale_markers) because the bottlenecks section is live without sources; they are outside this slice's files and were confirmed failing on an untouched base worktree."
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "writing to the Rails ledger or advancing any import cursor",
+      "editing the tests cited by this contract",
+      "changing .github/** or making the section a required check",
+      "ruleset or settings changes",
+      "creating or signing an envelope"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "dependencies": [
+    "bundlebees Rails ledger schema rizzstack.rails/1 (event_rows, imported_origin_rows, import_receipts, import_cursors)",
+    "rizzstack observability collector and its rizzstack.observability/snapshot/1 schema",
+    "the owner's raw audit ledger stays the source of truth; this slice only reads it and adds a monitor"
+  ],
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "ledger-watch",
+  "interfaces": [
+    {
+      "change": "add",
+      "kind": "module",
+      "name": "contrib/rizzstack-observability/rails_ledger.py",
+      "notes": "stdlib-only, read-only builder that lives beside collector.py so it can be deployed with it; module constants LEDGER_MAX_DB_BYTES = 3 * 1024**3, LEDGER_MAX_CANONICAL_ROWS = 2_000_000, LEDGER_MAX_LAG_SECONDS = 3600"
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "threshold_degraded(*, db_bytes, canonical_rows, lag_seconds)",
+      "notes": "pure; returns [{'reason', 'detail'}] in the fixed order ledger_size, ledger_rows, ledger_lag; strict > against the defaults; a None measurement contributes nothing"
+    },
+    {
+      "change": "add",
+      "kind": "function",
+      "name": "build_rails_ledger_section(db_path, *, now, ingest=None)",
+      "notes": "reads the ledger with sqlite3 URI mode=ro plus PRAGMA query_only=ON and stats the main DB file; returns {status, error, collected_at, db_bytes, canonical_rows, origin_rows, cursor, head_seq, lag_seconds, sources, degraded}; sources entries are {source, state, cursor, head_seq, lag_seconds, last_import_at, last_import_seq}; the top-level cursor, head_seq and lag_seconds describe the source with the oldest successful import (a source without a receipt counts as least recent; deterministic tie-break by source name), null when no source exists; ingest is an optional mapping with source, exit_code and error_code; status is 'live', 'degraded' (thresholds, ingest or gap entries) or 'unavailable' (missing/unreadable), and degraded details never include the filesystem path"
+    },
+    {
+      "change": "modify",
+      "kind": "class",
+      "name": "Collector.__init__",
+      "notes": "adds ledger_ingest: Mapping | None = None, the last ingest observation, stored and passed to the builder"
+    },
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "Collector.build_snapshot",
+      "notes": "when self.rails_ledger is set, builds the section with the snapshot's normalized now and self.ledger_ingest and adds it under 'rails_ledger'; appends 'rails_ledger' to the top-level degraded list when the section exists and its status is not 'live'; with no ledger path the key and the degraded name are absent"
+    },
+    {
+      "change": "modify",
+      "kind": "schema",
+      "name": "observability/schemas/snapshot.schema.json",
+      "notes": "adds an optional 'rails_ledger' top-level property with a $defs entry matching the section shape above, and adds 'rails_ledger' to the degraded array enum; the ten existing sections and SECTION_NAMES are unchanged"
+    },
+    {
+      "change": "modify",
+      "kind": "file",
+      "name": "observability/schemas/snapshot.schema.json",
+      "notes": "rails_ledger_degraded.reason gains ledger_receipt_invalid and ledger_unrepresentable."
+    }
+  ],
+  "notes": [
+    "62 collected ids at the RED from 44 test functions: 38 unparametrized functions give 38 ids; six functions are parametrized: TestLagIsNeverHidden::test_a_receipt_timestamp_the_schema_cannot_carry_is_null_and_still_flagged (5), TestUnrepresentableInput::test_a_parseable_timestamp_is_carried_exactly_as_stored (3), TestUnrepresentableInput::test_a_source_name_the_schema_cannot_carry_is_an_explicit_failure (4), TestUnrepresentableInput::test_a_cursor_the_schema_cannot_carry_is_an_explicit_failure (7), TestUnrepresentableInput::test_a_receipt_seq_the_schema_cannot_carry_is_an_explicit_failure (2) and TestUnrepresentableInput::test_an_ingest_source_name_is_never_echoed_unchecked (3); 38 + 24 = 62. No test uses subtests. ACs cite function ids; each parametrized function id resolves to all of its cases, and every collected id is cited exactly once.",
+    "Split at the RED: 60 ids fail (AC-001..AC-005 and AC-007..AC-009); the 2 ids of AC-006 pass, because they assert only that a snapshot without a ledger path keeps its existing ten sections, which is true at the base and must stay true.",
+    "Full suite at the RED with tests/test_rails_ledger_watch.py ignored: 1554 passed, 10 skipped, 0 failed, so the RED commit regresses nothing.",
+    "Design choice: the top-level cursor/head_seq/lag_seconds summarise the least recently imported source: the first by name among sources with no valid receipt, otherwise the source with the oldest successful import (ties broken by name), while the sources list keeps every source's own facts. The cursor is the next origin seq to import and the head is the highest seq actually stored; lag_seconds is the age of the newest successful receipt, the signal the one-hour threshold measures.",
+    "The section is optional at the snapshot level and is not added to SECTION_NAMES: the collector's existing ten-section invariants (tests/test_obs_snapshot.py) stay valid, and a collector with no ledger path emits byte-identical section membership.",
+    "Degraded detail strings are generic ('ledger file is missing or not readable') and name a source only when that name has passed the schema's name check (ingest, ledger_receipt_invalid and ledger_lag entries; an unsafe ingest source name is replaced). The builder never writes the ledger path or the host into the section. Text read from the ledger reaches the snapshot only as a source name (matching [A-Za-z0-9._-]{1,100}), a cursor state (matching [A-Za-z0-9._-]{1,64}) or a carried timestamp (AC-001), so a path or free text with spaces cannot reach it. Names and states are shown as stored; the builder does not try to recognise host names, so a host name stored in the ledger as a name or state is shown like any other token.",
+    "History: 2d40e1ed is the merged predecessor and is the only contract named in supersedes. r3 to r7 (1933cf1b, 8566d449, c89b1e95, 81dba1d1, f83c8315) were approved but never merged; each was frozen only as a revision of lease PR workflow#214, so none is listed in supersedes (card t_8192e05b). r8, by the outside reviewer on 2026-12-05 after host review on #214 at 1256f819, stops promising that a host name cannot reach the snapshot (the token rules cannot know one), states one carried-timestamp rule used by both AC-001 and AC-007, and pins that rule and the shown-as-stored behaviour with new tests.",
+    "The RED is one tests-only commit, 8bdfb108 on red/LEDGER-WATCH-r6, directly on base 7124c6d7; relative to the r5 RED it adds two test functions (4 ids), and the slice branch is feat/ledger-watch-r6. A prototype passes all 62, the full workflow suite gives 1586 passed, and slop-lint is clean."
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "GET/CLI snapshots from a collector given --rails-ledger carry a 'rails_ledger' section; snapshots from a collector without the flag carry no such key",
+      "the section reports db_bytes (the ledger file's stat size), canonical_rows (COUNT(*) FROM event_rows), origin_rows (COUNT(*) FROM imported_origin_rows), cursor (import_cursors.next_seq of the least recently imported source), head_seq (MAX(seq) in imported_origin_rows for that source) and lag_seconds (now minus that source's newest import_receipts.imported_at)",
+      "sources lists one entry per source named in imported_origin_rows, import_cursors or import_receipts, sorted by source name, each with source, state, cursor, head_seq, lag_seconds, last_import_at and last_import_seq; each entry's fields come from separate tables: state and cursor from that source's import_cursors row (state, next_seq), head_seq from MAX(seq) of its imported_origin_rows, last_import_at and last_import_seq from its newest import_receipts row by receipt_seq (imported_at, through_seq), and lag_seconds as now minus that receipt's time. A field is null when its own table has nothing for that source, and in one further case: last_import_at and lag_seconds are null when the stored imported_at is not a carried timestamp (the source is then flagged ledger_receipt_invalid), where a timestamp is carried only when it is a string of at most 64 characters with no control character that parses with Python's datetime.fromisoformat after a trailing 'Z' is read as '+00:00' (a value without an offset is read as UTC); it is then carried exactly as stored. A missing or unparseable receipt never erases a known cursor, state, head or last_import_seq",
+      "db_bytes > 3 * 1024**3 degrades with reason 'ledger_size'; canonical_rows > 2_000_000 degrades with 'ledger_rows'; lag_seconds > 3600 degrades with 'ledger_lag'; a value exactly at a threshold is not degraded; a null measurement is never over a threshold",
+      "ingest exit 3 degrades with 'ledger_ingest_exit_3'; an ingest error_code of source_gap degrades with 'ledger_source_gap'; both details name the source; a successful (exit 0) ingest adds nothing",
+      "a missing ledger degrades with 'ledger_missing'; a non-SQLite file, a SQLite file without the ledger tables, or an unreadable path degrades with 'ledger_unreadable'; in every one of these the measurement fields are null and sources is empty, never 0",
+      "degraded details are generic and never echo the ledger's filesystem path",
+      "a present section whose status is not 'live' appears in the snapshot's top-level degraded list; the snapshot schema accepts the optional property and the degraded name",
+      "a receipt timestamp that does not parse is null in last_import_at and still raises ledger_receipt_invalid; a cursor whose state is not a token, or a cursor, receipt sequence or origin head that is not a non-negative integer, makes the section unavailable with ledger_unrepresentable",
+      "text from the ledger reaches the snapshot only as a source name, a cursor state or a carried timestamp; names and states are shown as stored tokens, so the builder never shows a path, but it does not claim to hide a host name stored as a token"
+    ],
+    "summary": "The owner keeps the raw Rails audit ledger and asked for a monitor instead of a second store. The collector's snapshot gains an optional rails_ledger section built by a pure, read-only builder. It reports the ledger file's bytes, the canonical event_rows count, the imported_origin_rows count, the import cursor (next_seq) and stored origin head of the least recently imported source, the seconds since that source's last successful import, and one row per source with its cursor, head, lag and newest import receipt. A size over 3 GiB, more than 2,000,000 canonical rows, or an import lag over one hour adds an explicit degraded entry; an ingest exit 3 or a bundlebees source_gap adds its own entry naming the source. A missing, non-SQLite, schema-less or unreadable ledger yields a degraded section whose measurements are null, never 0. With no ledger path the collector omits the section, so existing snapshots are unchanged."
+  },
+  "risk": {
+    "blast_radius": "snapshot content only: the builder and collector never write the ledger; no merge-lane, queue or dispatch behavior changes",
+    "reasons": [
+      "read-only observability over the live Rails audit ledger",
+      "a false zero or a missed degradation would hide ledger loss or a stalled import from the owner"
+    ],
+    "tier": "medium"
+  },
+  "scope": {
+    "assigned_files": [
+      "contrib/rizzstack-observability/rails_ledger.py",
+      "contrib/rizzstack-observability/collector.py",
+      "observability/schemas/snapshot.schema.json",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "**/conftest.py",
+      "pyproject.toml"
+    ],
+    "read_only": [
+      "observability/validate.py",
+      "observability/envelope.py",
+      "observability/schemas/common.schema.json",
+      "observability/tests/**",
+      "tests/test_obs_snapshot.py",
+      "tests/test_observability_snapshot.py",
+      "tests/test_obs_bottlenecks.py",
+      ".github/**"
+    ],
+    "test_files": [
+      "tests/test_rails_ledger_watch.py"
+    ]
+  },
+  "source_rev": "8bdfb1086b4340e19d759711c256227748631c16",
+  "supersedes": [
+    "2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8"
+  ],
+  "targets": [
+    {
+      "base": "7124c6d7155f07b3cc4e4a86bff30b889cb29efd",
+      "red": "8bdfb1086b4340e19d759711c256227748631c16",
+      "red_branch": "red/LEDGER-WATCH-r6",
+      "repo": "mojomast/workflow"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "title": "LEDGER-WATCH: the observability snapshot gains an optional rails-ledger monitor section (bytes, canonical and origin rows, import cursor and head, lag, per-source last import, and explicit degraded entries for thresholds and ingest failures) that never reports an unreadable ledger as zero",
+  "verification": {
+    "commands": [
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests/test_rails_ledger_watch.py",
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests",
+      "env -u PYTHONPATH python3 -m unittest discover -s tests"
+    ],
+    "independent": true,
+    "integration": false
+  }
+}
