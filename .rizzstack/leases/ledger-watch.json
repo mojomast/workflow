@@ -1,18 +1,18 @@
 {
- "branch": "feat/ledger-watch",
+ "branch": "feat/ledger-watch-r3",
  "contract_id": "ledger-watch",
- "contract_sha256": "2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8",
+ "contract_sha256": "1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1",
  "derived_from": {
-  "approved_at": "2026-11-30",
-  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
-  "contract": ".rizzstack/contracts/2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8.json"
+  "approved_at": "2026-12-05T03:19:59Z",
+  "approved_by": "Kyle: approved: ledger-watch 1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1 (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
+  "contract": ".rizzstack/contracts/1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1.json"
  },
  "id": "ledger-watch",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-11-30",
-  "approved_by": "Kyle (owner) typed: approved: 2d40e1ed (LEDGER-WATCH re-cut, full 2d40e1ed8bed9157480ab764bc634582e1a1494875188d7e884df831b1d98fe8, RED 07dd9004), feb24180 (OBS-CI-RUNS-HANDOFF re-cut, full feb24180ccda654801146efa65606b426b562bdafae7d1da956a361c0d887f19, RED 8e053de1), 2026-11-30",
-  "note": "contract_sha256 names the approved frozen contract; scope and source_rev are its verbatim scope",
+  "approved_at": "2026-12-05T03:19:59Z",
+  "approved_by": "Kyle: approved: ledger-watch 1933cf1bd2961a75c53b81571fcd98dc0914482c5715929476cc5b8f0176ada1 (RED 4701dd209feeca4111c2482a364b8b66c82300b7 on red/LEDGER-WATCH-r3).",
+  "note": "contract_sha256 names the approved frozen r3 contract; scope and source_rev are its verbatim scope. This lease replaces the r1 lease at the same path and names the r3 slice branch.",
   "status": "frozen"
  },
  "scope": {
@@ -44,6 +44,6 @@
   ]
  },
  "slice": "LEDGER-WATCH",
- "source_rev": "07dd9004f16c2643e35fc06ea25af9edd4db1c37",
- "verify_sha": "07dd9004f16c2643e35fc06ea25af9edd4db1c37"
+ "source_rev": "4701dd209feeca4111c2482a364b8b66c82300b7",
+ "verify_sha": "4701dd209feeca4111c2482a364b8b66c82300b7"
 }
