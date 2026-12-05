@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import unicodedata
+import re
 import os
 import subprocess
 import sys
@@ -141,14 +141,19 @@ def _git_required(root: Path, *args: str) -> bytes:
     return out
 
 
+# A lease entry is admitted only if it is an ordinary repository path: path components made of
+# letters, digits, "_", "." and "-", separated by single "/", none of them "." or "..". Anything
+# else (controls, spaces, backslashes, absolute or empty paths, "." or ".." parts, non-strings)
+# invalidates the whole lease. An allowlist, so new kinds of odd input fail by default.
+LEASE_PATH = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*")
+REGULAR_FILE_MODES = (b"100644", b"100755")
+
+
 def _clean_relative(value) -> str | None:
-    """A lease entry as a canonical relative POSIX path, or None."""
-    if not isinstance(value, str) or not value or "\\" in value:
+    """A lease entry as an allowlisted repository-relative path, or None."""
+    if not isinstance(value, str) or not LEASE_PATH.fullmatch(value):
         return None
-    if any(unicodedata.category(ch) == "Cc" for ch in value):  # C0, DEL and C1 controls
-        return None
-    path = PurePosixPath(value)
-    if path.is_absolute() or ".." in path.parts or path.as_posix() != value:
+    if any(part in (".", "..") for part in value.split("/")):
         return None
     return value
 
@@ -203,8 +208,10 @@ def frozen_test_files(rev: str, root: Path | None = None) -> frozenset[str]:
     found: set[str] = set()
     for item in filter(None, listing.split(b"\0")):
         info, _, name = item.partition(b"\t")
-        kind, sha = info.split()[1:3]
+        mode, kind, sha = info.split()[:3]
         if kind != b"blob" or not name.endswith(b".json"):
+            continue
+        if mode not in REGULAR_FILE_MODES:  # a symlink is a blob holding its target: never a lease
             continue
         found.update(_lease_test_files(_git_required(root, "cat-file", "blob", sha.decode("ascii"))))
     return frozenset(found)
