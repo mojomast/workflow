@@ -1,18 +1,18 @@
 {
  "branch": "feat/ledger-watch-r7",
  "contract_id": "ledger-watch",
- "contract_sha256": "a69afe31fee973c7522bb98e06179268ea7633af0fc9a0e82feedf0e6509051d",
+ "contract_sha256": "c718e7a7db597314d3c9588421927677d3bc7e278656a08bfdb8f74aead97582",
  "derived_from": {
-  "approved_at": "2026-12-06T13:41:12Z",
-  "approved_by": "Kyle: approved: ledger-watch a69afe31fee973c7522bb98e06179268ea7633af0fc9a0e82feedf0e6509051d (RED ccc490930d6a8c8ca346c4cc12c09c7d1def3d71 on red/LEDGER-WATCH-r7).",
-  "contract": ".rizzstack/contracts/a69afe31fee973c7522bb98e06179268ea7633af0fc9a0e82feedf0e6509051d.json"
+  "approved_at": "2026-12-06T15:52:48Z",
+  "approved_by": "Kyle: approved: ledger-watch c718e7a7db597314d3c9588421927677d3bc7e278656a08bfdb8f74aead97582 (RED ccc490930d6a8c8ca346c4cc12c09c7d1def3d71 on red/LEDGER-WATCH-r7).",
+  "contract": ".rizzstack/contracts/c718e7a7db597314d3c9588421927677d3bc7e278656a08bfdb8f74aead97582.json"
  },
  "id": "ledger-watch",
  "lease_version": "rizzstack.lease/1",
  "review": {
-  "approved_at": "2026-12-06T13:41:12Z",
-  "approved_by": "Kyle: approved: ledger-watch a69afe31fee973c7522bb98e06179268ea7633af0fc9a0e82feedf0e6509051d (RED ccc490930d6a8c8ca346c4cc12c09c7d1def3d71 on red/LEDGER-WATCH-r7).",
-  "note": "contract_sha256 names the approved frozen r9 contract; scope and source_rev are its verbatim scope. r9 moves from the r8 frozen at this path: the LEDGER-WATCH slice now also carries the r9 test set whose collection at the RED ccc49093 is 64 ids, 62 failing and 2 passing (both passing ids are the regression criterion), with every AC reference resolved at source_rev. Scope, test file and assigned files are unchanged from r8. The lease names feat/ledger-watch-r7 so the new RED is an ancestor of the slice.",
+  "approved_at": "2026-12-06T15:52:48Z",
+  "approved_by": "Kyle: approved: ledger-watch c718e7a7db597314d3c9588421927677d3bc7e278656a08bfdb8f74aead97582 (RED ccc490930d6a8c8ca346c4cc12c09c7d1def3d71 on red/LEDGER-WATCH-r7).",
+  "note": "contract_sha256 names the approved frozen r10 contract; scope and source_rev are its verbatim scope. r10 moves from the r9 frozen at this path: the change is wording only (the path promise is narrowed to what the token rules enforce), so the test set and its collection are unchanged - 64 ids at the RED ccc49093, 62 failing and 2 passing (both passing ids are the regression criterion), with every AC reference resolved at source_rev. Scope, test file and assigned files are unchanged from r9. The lease names feat/ledger-watch-r7 so the new RED is an ancestor of the slice.",
   "status": "frozen"
  },
  "scope": {
