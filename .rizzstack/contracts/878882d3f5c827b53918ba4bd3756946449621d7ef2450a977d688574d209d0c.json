@@ -1,0 +1,155 @@
+{
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "regression": false,
+      "statement": "A configured ledger path whose stat raises an OSError other than FileNotFoundError or NotADirectoryError gives status unavailable, error ledger_unreadable, null measurements, no sources and one ledger_unreadable entry whose detail does not contain the path's file name; build_rails_ledger_section returns instead of raising. This covers PermissionError (EACCES, EPERM), other OSError such as EIO, and a file that does not exist behind a parent that cannot be searched.",
+      "tests": [
+        "tests/test_rails_ledger_unreadable.py::TestAStatFailureIsUnreadable::test_a_ledger_that_cannot_be_statted_is_unreadable_not_raised",
+        "tests/test_rails_ledger_unreadable.py::TestAStatFailureIsUnreadable::test_a_ledger_that_does_not_exist_behind_a_denied_parent_is_unreadable"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-002",
+      "regression": true,
+      "statement": "A path that does not exist, a path under a regular file, and a stat that raises FileNotFoundError are each ledger_missing, with the same null-measurement shape and no path in the detail.",
+      "tests": [
+        "tests/test_rails_ledger_unreadable.py::TestMissingStaysMissing::test_a_path_that_does_not_exist_is_missing",
+        "tests/test_rails_ledger_unreadable.py::TestMissingStaysMissing::test_a_path_under_a_regular_file_is_missing",
+        "tests/test_rails_ledger_unreadable.py::TestMissingStaysMissing::test_a_simulated_file_not_found_is_missing"
+      ],
+      "verification": "test"
+    },
+    {
+      "id": "AC-003",
+      "regression": true,
+      "statement": "A readable ledger is still read (status live, db_bytes equal to the file's size, its sources listed); a directory is still ledger_unreadable; a stat failure on some other path does not affect the ledger's section.",
+      "tests": [
+        "tests/test_rails_ledger_unreadable.py::TestReadableLedgersAreUnchanged::test_a_readable_ledger_is_still_read",
+        "tests/test_rails_ledger_unreadable.py::TestReadableLedgersAreUnchanged::test_a_directory_is_still_unreadable",
+        "tests/test_rails_ledger_unreadable.py::TestReadableLedgersAreUnchanged::test_a_stat_failure_on_another_path_does_not_affect_the_ledger"
+      ],
+      "verification": "test"
+    }
+  ],
+  "authorization": {
+    "human_gates": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish"
+    ],
+    "not_authorized": [
+      "merge",
+      "tag",
+      "release",
+      "deploy",
+      "publish",
+      "restart",
+      "force-push",
+      "branch deletion",
+      "writing to the Rails ledger or advancing any import cursor",
+      "editing the tests cited by this contract",
+      "changing .github/** or making the section a required check",
+      "ruleset or settings changes",
+      "creating or signing an envelope"
+    ]
+  },
+  "contract_version": "acdd/1",
+  "evidence_required": [
+    "red",
+    "green",
+    "review"
+  ],
+  "id": "ledger-unreadable",
+  "interfaces": [
+    {
+      "change": "modify",
+      "kind": "function",
+      "name": "contrib/rizzstack-observability/rails_ledger.py::build_rails_ledger_section",
+      "notes": "the exists()/is_file() probes become one guarded stat of the configured path: FileNotFoundError or NotADirectoryError -> ledger_missing; any other OSError -> ledger_unreadable; a non-regular file -> ledger_unreadable; db_bytes is that stat's st_size. Everything after the stat is unchanged."
+    }
+  ],
+  "notes": [
+    "10 collected ids at the RED from 8 test functions: one function is parametrized three ways (EACCES, EPERM, EIO); 7 + 3 = 10. Every collected id is cited exactly once.",
+    "Split at the RED: the 4 AC-001 ids fail (on Python 3.12 the probe raises; on later versions the ledger is called missing); the 6 ids in AC-002 and AC-003 pass and are regression ACs.",
+    "A prototype passes all 10 and the 64 frozen ledger-watch tests. The slice branch is feat/ledger-unreadable; its PR adds its own docs-parity exclusion.",
+    "Authored by the outside reviewer at the owner's request in chat (2026-12-06); approval is the owner's own line."
+  ],
+  "outcome": {
+    "observable_behavior": [
+      "a configured ledger path whose stat fails with any OSError other than FileNotFoundError or NotADirectoryError (PermissionError with EACCES or EPERM, or an I/O error) gives status unavailable, error ledger_unreadable, every measurement null, no sources and exactly one ledger_unreadable degraded entry; build_rails_ledger_section does not raise",
+      "this holds when the file itself is not there but its parent cannot be searched: whether it exists cannot be known, so it is unreadable, not missing",
+      "a path that does not exist (FileNotFoundError), or one under a regular file (NotADirectoryError), is still ledger_missing; a directory is still ledger_unreadable; a readable ledger is still read with db_bytes equal to its size",
+      "no degraded detail echoes the configured path or its file name"
+    ],
+    "summary": "Follow-up to the host review on workflow#215 (accepted out of scope there by the owner's own merge line). The rails-ledger builder probes the configured path with Path.exists() and Path.is_file() before its OSError handler: on Python 3.12 a PermissionError from those probes (for example a parent directory that cannot be searched) escapes and aborts the whole snapshot, and on later versions the probe swallows it and the ledger is wrongly called missing. One guarded stat replaces the probes."
+  },
+  "risk": {
+    "blast_radius": "the rails_ledger section's error classification when the ledger path cannot be statted; nothing writes the ledger and no other section changes",
+    "reasons": [
+      "an escaping exception aborts the whole observability snapshot, not just this section",
+      "calling an unreachable ledger missing hides a permission problem from the owner"
+    ],
+    "tier": "low"
+  },
+  "scope": {
+    "assigned_files": [
+      "contrib/rizzstack-observability/rails_ledger.py",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "**/conftest.py",
+      "pyproject.toml"
+    ],
+    "read_only": [
+      "tests/test_rails_ledger_watch.py",
+      "contrib/rizzstack-observability/collector.py",
+      "observability/schemas/snapshot.schema.json",
+      "observability/validate.py",
+      ".github/**"
+    ],
+    "test_files": [
+      "tests/test_rails_ledger_unreadable.py"
+    ]
+  },
+  "source_rev": "858733c56baed95ce5e4c0b598d81912e89ccbe1",
+  "supersedes": [],
+  "targets": [
+    {
+      "base": "511a997f18f08f9b28998f8a2cae4aa5e83835ab",
+      "red": "858733c56baed95ce5e4c0b598d81912e89ccbe1",
+      "red_branch": "red/ledger-watch-unreadable-r1",
+      "repo": "mojomast/workflow"
+    }
+  ],
+  "tdd": {
+    "applicable": true
+  },
+  "title": "a rails ledger the collector cannot stat is reported unreadable, never raised and never called missing",
+  "verification": {
+    "commands": [
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests/test_rails_ledger_unreadable.py tests/test_rails_ledger_watch.py",
+      "env -u PYTHONPATH python3 -m pytest -q -p no:cacheprovider tests"
+    ],
+    "independent": true,
+    "integration": false
+  },
+  "review": {
+    "status": "approved",
+    "approved_by": "Kyle: approved: ledger-unreadable 878882d3f5c827b53918ba4bd3756946449621d7ef2450a977d688574d209d0c (RED 858733c56baed95ce5e4c0b598d81912e89ccbe1 on red/ledger-watch-unreadable-r1).",
+    "approved_at": "2026-12-06T21:09:58Z",
+    "contract_sha256": "878882d3f5c827b53918ba4bd3756946449621d7ef2450a977d688574d209d0c",
+    "test_collection": {
+      "manifest_sha256": "cb575510d13f4bb4a2a682782751cda462e9a1424329b449ee9ae596b0f7dde1",
+      "content_sha256": "f770aad2c0f3fc97ca59c9c1c830dabf9dbb18c0daf5d11074e381f9ddcb9879",
+      "source_rev": "858733c56baed95ce5e4c0b598d81912e89ccbe1",
+      "collected": 10
+    }
+  }
+}
