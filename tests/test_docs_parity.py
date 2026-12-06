@@ -57,6 +57,12 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    215: (
+        "ledger-watch slice: the snapshot collector gains a rails-ledger section "
+        "(rails_ledger.py, its schema block and the frozen tests) for the frozen "
+        "contract c718e7a7 (RED ccc49093); observability internals and their "
+        "schema only, no product docs"
+    ),
     214: (
         "lease landing: registers the frozen ledger-watch r10 contract "
         "c718e7a7 (RED ccc49093 on red/LEDGER-WATCH-r7, 64 collected ids) "

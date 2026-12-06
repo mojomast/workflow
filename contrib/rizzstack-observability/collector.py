@@ -1164,7 +1164,12 @@ class Collector:
         kanban_runner: Runner | None = None,
         deploy_paths: Mapping[str, Path | str] | None = None,
         deploy_runner: DeployRunner | None = None,
+        ledger_ingest: Mapping[str, Any] | None = None,
     ) -> None:
+        # The last Rails ingest observation ({source, exit_code, error_code}),
+        # passed to the rails_ledger section so a failed ingest is never a
+        # silent healthy ledger.
+        self.ledger_ingest = dict(ledger_ingest) if ledger_ingest else None
         self.state_dir = Path(state_dir) if state_dir else None
         self.usage_path = Path(usage_path) if usage_path else None
         self.rails_ledger = Path(rails_ledger) if rails_ledger else None
@@ -4161,13 +4166,34 @@ class Collector:
             "bottlenecks": bottlenecks,
             "decisions": decisions,
         }
-        return {
+        snapshot = {
             "schema": SCHEMA,
             "generated_at": generated,
             "collector": {"name": COLLECTOR_NAME},
             "degraded": [name for name in SECTION_NAMES if sections[name].get("status") != "live"],
             **sections,
         }
+        if self.rails_ledger is not None:
+            ledger = _rails_ledger_builder().build_rails_ledger_section(
+                self.rails_ledger, now=now.replace(microsecond=0), ingest=self.ledger_ingest
+            )
+            snapshot["rails_ledger"] = ledger
+            if ledger.get("status") != "live":
+                snapshot["degraded"].append("rails_ledger")
+        return snapshot
+
+
+def _rails_ledger_builder() -> Any:
+    """Load the LEDGER-WATCH builder that ships beside this file."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "rails_ledger.py"
+    spec = importlib.util.spec_from_file_location("rizzstack_obs_rails_ledger", path)
+    if spec is None or spec.loader is None:
+        raise ImportError("rails_ledger.py is missing beside the collector")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _reason_token(value: str) -> str:
