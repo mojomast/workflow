@@ -30,6 +30,7 @@ _LEDGER_TABLES = frozenset(
     {"event_rows", "imported_origin_rows", "import_receipts", "import_cursors"}
 )
 LEDGER_MAX_SOURCES = 200  # snapshot.schema.json: rails_ledger.sources maxItems
+LEDGER_MAX_DEGRADED = 20  # snapshot.schema.json: rails_ledger.degraded maxItems
 _STATE_TOKEN = re.compile(r"[A-Za-z0-9._-]{1,64}")  # a cursor state is a token (64 = schema maxLength), never free text such as a path
 _SOURCE_NAME = re.compile(r"[A-Za-z0-9._-]{1,100}")  # what the schema and a diagnostic can carry safely
 _MEASUREMENTS = ("db_bytes", "canonical_rows", "origin_rows", "cursor", "head_seq", "lag_seconds")
@@ -114,9 +115,12 @@ def _unavailable(now: datetime, reason: str, detail: str) -> dict[str, Any]:
 
 def _read_ledger(db_path: Path) -> dict[str, Any]:
     """Read the counts and per-source facts; raises sqlite3.Error or ValueError."""
-    connection = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
+    connection = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
     try:
         connection.execute("PRAGMA query_only=ON")
+        # Every fact below comes from one read transaction, so an ingest that
+        # commits meanwhile cannot pair an old cursor with a new receipt or head.
+        connection.execute("BEGIN")
         tables = {
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
@@ -139,15 +143,21 @@ def _read_ledger(db_path: Path) -> dict[str, Any]:
             "SELECT chain_id, imported_at, through_seq FROM import_receipts ORDER BY receipt_seq"
         ):
             receipts[chain] = (imported_at, through_seq)
+        connection.execute("COMMIT")
     finally:
         connection.close()
     return {"canonical": canonical, "origins": origins, "cursors": cursors,
             "heads": heads, "receipts": receipts}
 
 
+def _source_set(facts: Mapping[str, Any]) -> set[Any]:
+    """Every source the ledger knows: cursors, receipts and origin-only heads (unchecked, unsorted)."""
+    return set(facts["cursors"]) | set(facts["receipts"]) | set(facts["heads"])
+
+
 def _source_names(facts: Mapping[str, Any]) -> list[str]:
-    """Every source the ledger knows: cursors, receipts and origin-only heads."""
-    return sorted(set(facts["cursors"]) | set(facts["receipts"]) | set(facts["heads"]))
+    """The sorted source names; call only once _unrepresentable has passed, so every name is a str."""
+    return sorted(_source_set(facts))
 
 
 def _source_rows(facts: Mapping[str, Any], now: datetime) -> list[dict[str, Any]]:
@@ -168,14 +178,16 @@ def _source_rows(facts: Mapping[str, Any], now: datetime) -> list[dict[str, Any]
             # here and flagged below, and the rest of the row survives.
             "last_import_at": imported_at if moment is not None else None,
             "last_import_seq": through_seq,
-            "_receipt_invalid": imported_at is not None and moment is None,
+            # A receipt row that exists but whose timestamp is not carried (NULL included)
+            # is flagged; only a source with no receipt row at all is merely unimported.
+            "_receipt_invalid": name in facts["receipts"] and moment is None,
         })
     return rows
 
 
 def _unrepresentable(facts: Mapping[str, Any]) -> str | None:
     """Why the snapshot cannot carry these sources, or None. Never echoes a name."""
-    names = _source_names(facts)
+    names = _source_set(facts)  # validated before any sort: a BLOB id must not meet a text id in a comparison
     if len(names) > LEDGER_MAX_SOURCES:
         return f"the ledger has {len(names)} sources, over the {LEDGER_MAX_SOURCES} a snapshot can carry"
     if any(not isinstance(name, str) or not _SOURCE_NAME.fullmatch(name) for name in names):
@@ -251,6 +263,12 @@ def build_rails_ledger_section(
     degraded = threshold_degraded(db_bytes=db_bytes, canonical_rows=facts["canonical"], lag_seconds=None)
     degraded += _lag_degraded(rows)
     degraded += ingest_degraded(ingest)
+    if len(degraded) > LEDGER_MAX_DEGRADED:
+        # Truncating would hide failures; say plainly that they cannot all be carried.
+        return _unavailable(
+            now, "ledger_unrepresentable",
+            f"the ledger has {len(degraded)} diagnostics, over the {LEDGER_MAX_DEGRADED} a snapshot can carry",
+        )
     for row in rows:
         del row["_receipt_invalid"]
     return {
