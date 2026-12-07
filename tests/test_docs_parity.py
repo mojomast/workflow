@@ -57,6 +57,92 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    218: (
+        "ledger-unreadable slice: `build_rails_ledger_section` reports a configured "
+        "ledger path it cannot stat (any error other than missing) as an unavailable, "
+        "path-free `ledger_unreadable` section instead of raising, for frozen contract "
+        "878882d3 (RED 858733c5, 10 collected ids); observability internals only, no "
+        "product docs"
+    ),
+    217: (
+        "lease landing: registers the frozen ledger-unreadable contract "
+        "878882d3 (RED 858733c5 on red/ledger-watch-unreadable-r1, 10 collected "
+        "ids) for feat/ledger-unreadable under the owner's own line, plus this "
+        "registry exclusion — two `.rizzstack/**` paths and this file only"
+    ),
+    215: (
+        "ledger-watch slice: the snapshot collector gains a rails-ledger section "
+        "(rails_ledger.py, its schema block and the frozen tests) for the frozen "
+        "contract c718e7a7 (RED ccc49093); observability internals and their "
+        "schema only, no product docs"
+    ),
+    214: (
+        "lease landing: registers the frozen ledger-watch r10 contract "
+        "c718e7a7 (RED ccc49093 on red/LEDGER-WATCH-r7, 64 collected ids) "
+        "and moves the r9 contract under Kyle's own OR-0170 line, plus this "
+        "registry exclusion — two `.rizzstack/**` paths and this file only"
+    ),
+    213: (
+        "slop-lint-frozen-tests slice: --frozen-tests-from REV exempts trusted, "
+        "lease-frozen tests/**/test_*.py files from the complexity rule only, for "
+        "the frozen contract d8e24790 (RED 2b65aeea); the slop-lint workflow passes "
+        "the merge base; tools/slop-lint and its workflow only, no product docs"
+    ),
+    212: (
+        "lease landing: registers the frozen slop-lint-frozen-tests contract "
+        "d8e24790 v3 (RED 2b65aeea on red/slop-lint-frozen-tests-r2, 30 "
+        "collected ids) and its lease under the owner's own OR-0124 line, plus "
+        "this registry exclusion — two `.rizzstack/**` paths and this file only"
+    ),
+    207: (
+        "perf-p8-diagnostics slice: tools/profile_readiness.py reports every "
+        "independent field error in one check, for the frozen contract 491f5d8e "
+        "(RED r3 6edb22e6), plus one docs/33 paragraph. The frozen slice "
+        "prohibits CHANGELOG.md, so this PR carries its own exclusion (the "
+        "#203/#205 precedent)"
+    ),
+    206: (
+        "lease landing: registers the frozen perf-p8-diagnostics contract "
+        "491f5d8e (RED r3 6edb22e6, compression row for AC-003) and its lease "
+        "(approval placeholder pending the owner's line), plus this registry "
+        "exclusion — two `.rizzstack/**` paths and this file only"
+    ),
+    205: (
+        "PERF-P9 warm latency: adds tools/warm_latency.py and "
+        "docs/34-warm-latency.md for the frozen perf-p9-warm-latency "
+        "contract at f67de25a, plus the one README chapter-index row. The frozen "
+        "slice prohibits CHANGELOG.md, so this PR carries its own exclusion (the "
+        "#199/#201/#203 precedent) and merging it leaves main green"
+    ),
+    204: (
+        "lease landing: registers the approved perf-p9-warm-latency r3 contract "
+        "f67de25a, replacing the abandoned fe2a2977 file, and moves the lease to it, "
+        "plus this registry exclusion (one new and one removed "
+        "`.rizzstack/contracts/**` path, the `.rizzstack/leases/**` lease and this file only). "
+        "Metadata only, no product or changelog surface, and it carries its own exclusion "
+        "so merging it leaves main green"
+    ),
+    203: (
+        "PERF-P8 reasoning profile: adds tools/profile_readiness.py and "
+        "docs/33-reasoning-profile.md for the frozen perf-p8-reasoning-profile "
+        "contract at d50f39eb, plus the one README chapter-index row and the "
+        "docs/profiles.md reasoning section. The frozen slice prohibits CHANGELOG.md, "
+        "so this PR carries its own exclusion (the #199/#201 precedent) and merging "
+        "it leaves main green"
+    ),
+    202: (
+        "lease landing: registers the approved perf-p8-reasoning-profile r3 contract "
+        "d50f39eb and moves the lease to it, plus this registry exclusion (one new "
+        "`.rizzstack/contracts/**` path, the `.rizzstack/leases/**` lease and this file only). "
+        "Metadata only, no product or changelog surface, and it carries its own exclusion "
+        "so merging it leaves main green"
+    ),
+    201: (
+        "lease landing: registers the approved perf-p8-reasoning-profile contract "
+        "9d662381 and its lease, plus this registry exclusion (two `.rizzstack/**` paths "
+        "and this file only). Metadata only, no product or changelog surface, and it "
+        "carries its own exclusion so merging it leaves main green"
+    ),
     200: (
         "lease landing: adds the approved G1 r5 gate-authority-vendor contract 4c361fda and its lease "
         "(gate metadata only, no product or changelog surface); it carries its own "
