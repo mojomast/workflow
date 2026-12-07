@@ -57,6 +57,13 @@ FIRST_COVERED_PR = 35
 #: exclusion states why; a merge number missing from both the registry and this
 #: mapping is a test failure.
 EXCLUDED_PRS: dict[int, str] = {
+    218: (
+        "ledger-unreadable slice: `build_rails_ledger_section` reports a configured "
+        "ledger path it cannot stat (any error other than missing) as an unavailable, "
+        "path-free `ledger_unreadable` section instead of raising, for frozen contract "
+        "878882d3 (RED 858733c5, 10 collected ids); observability internals only, no "
+        "product docs"
+    ),
     215: (
         "ledger-watch slice: the snapshot collector gains a rails-ledger section "
         "(rails_ledger.py, its schema block and the frozen tests) for the frozen "
