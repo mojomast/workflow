@@ -1,0 +1,44 @@
+{
+  "branch": "feat/ledger-unreadable",
+  "contract_id": "ledger-unreadable",
+  "contract_sha256": "878882d3f5c827b53918ba4bd3756946449621d7ef2450a977d688574d209d0c",
+  "derived_from": {
+    "approved_at": "2026-12-06T21:09:58Z",
+    "approved_by": "Kyle: approved: ledger-unreadable 878882d3f5c827b53918ba4bd3756946449621d7ef2450a977d688574d209d0c (RED 858733c56baed95ce5e4c0b598d81912e89ccbe1 on red/ledger-watch-unreadable-r1).",
+    "contract": ".rizzstack/contracts/878882d3f5c827b53918ba4bd3756946449621d7ef2450a977d688574d209d0c.json"
+  },
+  "id": "ledger-unreadable",
+  "lease_version": "rizzstack.lease/1",
+  "review": {
+    "approved_at": "2026-12-06T21:09:58Z",
+    "approved_by": "Kyle: approved: ledger-unreadable 878882d3f5c827b53918ba4bd3756946449621d7ef2450a977d688574d209d0c (RED 858733c56baed95ce5e4c0b598d81912e89ccbe1 on red/ledger-watch-unreadable-r1).",
+    "note": "contract_sha256 names the approved frozen contract for ledger-unreadable; scope and source_rev are its verbatim scope. source_rev 858733c56baed95ce5e4c0b598d81912e89ccbe1 is the RED on red/ledger-watch-unreadable-r1, 10 collected ids at it, every AC reference resolved. The lease names feat/ledger-unreadable so that RED is an ancestor of the slice.",
+    "status": "frozen"
+  },
+  "scope": {
+    "assigned_files": [
+      "contrib/rizzstack-observability/rails_ledger.py",
+      "tests/test_docs_parity.py"
+    ],
+    "prohibited": [
+      ".rizzstack/**",
+      "CHANGELOG.md",
+      "conftest.py",
+      "**/conftest.py",
+      "pyproject.toml"
+    ],
+    "read_only": [
+      "tests/test_rails_ledger_watch.py",
+      "contrib/rizzstack-observability/collector.py",
+      "observability/schemas/snapshot.schema.json",
+      "observability/validate.py",
+      ".github/**"
+    ],
+    "test_files": [
+      "tests/test_rails_ledger_unreadable.py"
+    ]
+  },
+  "slice": "ledger-unreadable",
+  "source_rev": "858733c56baed95ce5e4c0b598d81912e89ccbe1",
+  "verify_sha": "858733c56baed95ce5e4c0b598d81912e89ccbe1"
+}

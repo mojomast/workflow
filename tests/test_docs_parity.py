@@ -64,6 +64,12 @@ EXCLUDED_PRS: dict[int, str] = {
         "878882d3 (RED 858733c5, 10 collected ids); observability internals only, no "
         "product docs"
     ),
+    217: (
+        "lease landing: registers the frozen ledger-unreadable contract "
+        "878882d3 (RED 858733c5 on red/ledger-watch-unreadable-r1, 10 collected "
+        "ids) for feat/ledger-unreadable under the owner's own line, plus this "
+        "registry exclusion — two `.rizzstack/**` paths and this file only"
+    ),
     215: (
         "ledger-watch slice: the snapshot collector gains a rails-ledger section "
         "(rails_ledger.py, its schema block and the frozen tests) for the frozen "
