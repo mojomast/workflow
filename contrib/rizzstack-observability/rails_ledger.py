@@ -249,7 +249,7 @@ def build_rails_ledger_section(
         info = path.stat()
     except (FileNotFoundError, NotADirectoryError):
         return _unavailable(now, "ledger_missing", "the configured rails ledger does not exist")
-    except OSError:
+    except (OSError, ValueError):  # ValueError: a configured path with an embedded NUL byte
         return _unavailable(now, "ledger_unreadable", "the configured rails ledger cannot be read")
     if not stat.S_ISREG(info.st_mode):
         return _unavailable(now, "ledger_unreadable", "the configured rails ledger is not a file")
