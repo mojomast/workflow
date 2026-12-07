@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import stat
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
@@ -244,12 +245,16 @@ def build_rails_ledger_section(
 ) -> dict[str, Any]:
     """Build the ``rails_ledger`` snapshot section from a read-only ledger read."""
     path = Path(db_path)
-    if not path.exists():
+    try:
+        info = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
         return _unavailable(now, "ledger_missing", "the configured rails ledger does not exist")
-    if not path.is_file():
+    except (OSError, ValueError):  # ValueError: a configured path with an embedded NUL byte
+        return _unavailable(now, "ledger_unreadable", "the configured rails ledger cannot be read")
+    if not stat.S_ISREG(info.st_mode):
         return _unavailable(now, "ledger_unreadable", "the configured rails ledger is not a file")
     try:
-        db_bytes = path.stat().st_size
+        db_bytes = info.st_size
         facts = _read_ledger(path)
     except (sqlite3.Error, ValueError, OSError):
         return _unavailable(now, "ledger_unreadable", "the configured rails ledger could not be read as a rails ledger")
